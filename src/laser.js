@@ -4,13 +4,14 @@ import { isDown } from './input.js';
 import { segmentHitsSphere } from './collision.js';
 
 const geometry = new THREE.BoxGeometry(0.25, 0.25, LASER.length);
-const material = new THREE.MeshBasicNodeMaterial({ color: 0x5dff8a });   // not lit: it glows by itself
+const material = new THREE.MeshBasicNodeMaterial({ color: 0xff2b2b });   // not lit: it glows by itself
 
 export class Laser {
   constructor() {
     this.group = new THREE.Group();     // holds the bolts that are flying now
     this.bolts = [];
     this.cooldown = 0;                  // seconds until the next shot is allowed
+    this.nextCannon = 0;                // the four cannons fire in turn
   }
 
   reset() {
@@ -44,12 +45,17 @@ export class Laser {
     return hits;
   }
 
-  // The bolt takes the direction of the nose at the moment of firing, and keeps it.
+  // A bolt starts at the tip of a wing and flies towards the aim point in front of the nose.
+  // Its direction is fixed at the moment of firing.
   fire(ship) {
-    const direction = ship.noseDirection();
+    const start = ship.muzzles[this.nextCannon].getWorldPosition(new THREE.Vector3());
+    const aimPoint = ship.root.position.clone().addScaledVector(ship.noseDirection(), LASER.aimDistance);
+    const direction = aimPoint.sub(start).normalize();
+    this.nextCannon = (this.nextCannon + 1) % ship.muzzles.length;
+
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.quaternion.copy(ship.hull.quaternion);                             // turned like the ship
-    mesh.position.copy(ship.root.position).addScaledVector(direction, 3);   // starts at the nose
+    mesh.position.copy(start);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), direction);   // turn the box along its path
     this.group.add(mesh);
     this.bolts.push({ mesh, direction, flown: 0, finished: false });
   }
@@ -59,7 +65,7 @@ export class Laser {
     let nearest = null;
     for (const asteroid of asteroids) {
       if (!asteroid.alive || alreadyHit.includes(asteroid)) continue;
-      if (!segmentHitsSphere(start, end, asteroid.position, asteroid.radius)) continue;
+      if (!segmentHitsSphere(start, end, asteroid.position, asteroid.radius + LASER.radius)) continue;
       if (!nearest || start.distanceTo(asteroid.position) < start.distanceTo(nearest.position)) nearest = asteroid;
     }
     return nearest;

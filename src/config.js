@@ -16,6 +16,8 @@ export const SHIP = {
   steerResponse: 5,   // higher = the ship reaches steerSpeed sooner
   limitX: 45,         // the ship stays inside this corridor
   limitY: 28,
+  wingAngle: 0.28,    // how far each wing opens (radians, 16 degrees)
+  wingOpenSeconds: 1.5,
 };
 
 export const PLANET = {
@@ -40,6 +42,9 @@ export const LASER = {
   interval: 0.25,     // seconds between two shots (G4: limited fire rate)
   range: 600,         // a bolt disappears after this distance
   length: 6,
+  radius: 1.2,        // thickness of a bolt in the hit test. The cannons are 3 m off centre and the
+                      // smallest rock has radius 2: with 1.2 more, no rock straight ahead is missed up to 240 m
+  aimDistance: 120,   // the bolts of the four cannons cross this far ahead of the ship
 };
 
 export const EXPLOSION = {

@@ -1,32 +1,40 @@
 import * as THREE from 'three/webgpu';
-import { SHIP } from './config.js';
+import { LASER, SHIP } from './config.js';
 import { axis } from './input.js';
 
-// The ship is a scene graph (S1): every part is placed relative to its parent.
+// The ship, inspired by the X-wing of Star Wars and built from simple shapes.
+// It is a scene graph (S1): every part is placed relative to its parent.
 //
-//   root                 position in the world
-//   └─ hull              its nose points where the ship flies; it banks in turns
-//      ├─ aim mark       shows where the laser goes
-//      ├─ body, nose, cockpit, fin
-//      └─ wing (x 2)
-//         └─ engine      swivels up / down when steering
-//            └─ flame    flickers, longer at high speed
+//   root                     position in the world
+//   └─ hull                  its nose points where the ship flies; it banks in turns
+//      ├─ aim mark           shows where the laser goes
+//      ├─ fuselage, canopy, ...
+//      ├─ droid
+//      │  └─ head            looks left and right
+//      └─ wing (x 4)         opens to the X shape at the start of a run
+//         ├─ cannon
+//         │  └─ muzzle       the point where the laser bolts start
+//         └─ engine
+//            └─ flame        flickers, longer at high speed
 
-const WING_SWEEP = 0.35;   // the wings point backwards by this angle (radians, about 20 degrees)
+const standard = (color, roughness, metalness, flatShading = false) =>
+  new THREE.MeshStandardNodeMaterial({ color, roughness, metalness, flatShading });
 
-const paint = new THREE.MeshStandardNodeMaterial({ color: 0xb8c4d6, roughness: 0.45, metalness: 0.3 });
-const darkMetal = new THREE.MeshStandardNodeMaterial({ color: 0x3a404c, roughness: 0.5, metalness: 0.6 });
-const glass = new THREE.MeshStandardNodeMaterial({ color: 0x16324f, roughness: 0.1, metalness: 0.2 });
-const fire = new THREE.MeshBasicNodeMaterial({ color: 0xff9a3c });   // Basic = not lit: it glows by itself
+const paint = standard(0xc9ccd0, 0.5, 0.25, true);       // flat shading: the edges of the fuselage stay visible
+const red = standard(0xa8281f, 0.6, 0.1);
+const darkMetal = standard(0x34383f, 0.5, 0.6);
+const glass = standard(0x10161f, 0.1, 0.3);
+const white = standard(0xe8ebef, 0.4, 0.1);
+const blue = standard(0x1f4fb0, 0.4, 0.2);
+const silver = standard(0xb9c0c8, 0.3, 0.7);
+const fire = new THREE.MeshBasicNodeMaterial({ color: 0xff7a4a });   // Basic = not lit: it glows by itself
+const aimColor = new THREE.MeshBasicNodeMaterial({ color: 0xffd05c, transparent: true, opacity: 0.6, depthTest: false });
 
-// A small ring far ahead of the ship: the laser flies through its centre.
-function makeAimMark() {
-  const mark = new THREE.Mesh(
-    new THREE.RingGeometry(1.6, 2, 32),
-    new THREE.MeshBasicNodeMaterial({ color: 0x5dff8a, transparent: true, opacity: 0.6, depthTest: false }),
-  );
-  mark.position.z = -90;
-  return mark;
+// A cylinder that lies along z. Three.js makes it stand along y, so we rotate it.
+function tube(frontRadius, backRadius, length, material, sides = 20) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(frontRadius, backRadius, length, sides), material);
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
 }
 
 // Near the edge of the corridor the allowed speed towards it goes down to zero,
@@ -38,12 +46,12 @@ function slowAtEdge(wantedSpeed, position, limit) {
 
 export class Ship {
   constructor() {
-    this.engines = [];                  // filled by makeWing, used by animate
+    this.wings = [];                    // filled while building, used by animate and by the laser
     this.flames = [];
+    this.muzzles = [];
     this.root = new THREE.Group();
     this.hull = this.makeHull();
     this.root.add(this.hull);
-
     this.reset();
   }
 
@@ -53,8 +61,9 @@ export class Ship {
     this.speed = SHIP.startSpeed;       // forward speed
     this.velocityX = 0;                 // sideways speed
     this.velocityY = 0;                 // vertical speed
-    this.time = 0;                      // game time, for the flicker
+    this.time = 0;                      // game time since the start of the run
     this.hull.visible = true;
+    this.animate();
   }
 
   // ---- building the parts. The nose points to -z, the engines to +z.
@@ -63,59 +72,111 @@ export class Ship {
     const hull = new THREE.Group();
     hull.rotation.order = 'YXZ';        // turn left / right first, then nose up / down, then bank
 
-    // Cylinders and cones stand along y: rotate them so that they lie along z.
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 3, 24), paint);
-    body.rotation.x = -Math.PI / 2;
+    const front = tube(0.2, 0.52, 3.6, paint, 8);      // 8 sides, getting thinner towards the nose
+    front.position.z = -2;
+    const nose = tube(0.1, 0.2, 0.35, darkMetal, 8);
+    nose.position.z = -3.97;
+    const back = tube(0.52, 0.6, 2.3, paint, 8);
+    back.position.z = 0.95;
+    const tail = tube(0.45, 0.4, 0.15, darkMetal, 8);
+    tail.position.z = 2.15;
 
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.8, 24), paint);
-    nose.rotation.x = -Math.PI / 2;
-    nose.position.z = -2.4;             // half the body (1.5) + half the cone (0.9)
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), glass);
+    canopy.scale.set(0.3, 0.32, 0.9);   // a sphere stretched along z
+    canopy.position.set(0, 0.4, -0.75);
 
-    const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16), glass);
-    cockpit.scale.set(0.9, 0.8, 1.9);   // a sphere stretched along z
-    cockpit.position.set(0, 0.48, -0.6);
+    this.droid = this.makeDroid();
+    this.droid.position.set(0, 0.5, 0.5);              // behind the canopy
 
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.9), paint);
-    fin.position.set(0, 1, 1);
-
-    hull.add(makeAimMark(), body, nose, cockpit, fin, this.makeWing(-1), this.makeWing(+1));
+    hull.add(this.makeAimMark(), front, nose, back, tail, canopy, this.droid);
+    for (const side of [-1, +1]) {                     // left, right
+      for (const level of [-1, +1]) hull.add(this.makeWing(side, level));   // lower, upper
+    }
     return hull;
   }
 
-  // side: -1 = left, +1 = right
-  makeWing(side) {
-    const wing = new THREE.Group();     // its origin is where the wing meets the body
-    wing.position.set(side * 0.5, 0, 0.5);
-    wing.rotation.y = -side * WING_SWEEP;
+  // An astromech droid: only its shoulders and its head stick out of the hull.
+  makeDroid() {
+    const droid = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.3, 24), white);
+    body.position.y = 0.1;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.05, 24), blue);
+    collar.position.y = 0.2;
 
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 1.2), paint);
-    panel.position.x = side * 1.3;      // half its width: it starts at the wing's origin
-    wing.add(panel, this.makeEngine(side));
+    this.droidHead = new THREE.Group();
+    this.droidHead.position.y = 0.25;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 12, 0, 2 * Math.PI, 0, Math.PI / 2), silver);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.226, 0.05, 24), blue);
+    band.position.y = 0.05;
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), darkMetal);
+    eye.position.set(0, 0.11, -0.18);
+    this.droidHead.add(dome, band, eye);
+
+    droid.add(body, collar, this.droidHead);
+    return droid;
+  }
+
+  // side: -1 = left, +1 = right.  level: -1 = lower wing, +1 = upper wing.
+  makeWing(side, level) {
+    const wing = new THREE.Group();                    // its origin is the hinge, next to the fuselage
+    wing.position.set(side * 0.4, level * 0.05, 1);
+
+    const panel = new THREE.Mesh(makeWingGeometry(side), paint);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.1, 1.02), red);
+    stripe.position.x = side * 2;
+
+    wing.add(panel, stripe, this.makeEngine(side, level), this.makeCannon(side));
+    this.wings.push({ group: wing, openAngle: side * level * SHIP.wingAngle });
     return wing;
   }
 
-  makeEngine(side) {
+  makeEngine(side, level) {
     const engine = new THREE.Group();
-    engine.position.x = side * 2.6;             // at the tip of the wing
-    engine.rotation.y = side * WING_SWEEP;      // undo the wing's rotation: the engine points straight back
+    engine.position.set(side * 0.65, level * 0.3, 0.1);
 
-    const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.7, 20), darkMetal);
-    casing.rotation.x = -Math.PI / 2;
-    engine.add(casing, this.makeFlame());
-    this.engines.push(engine);
+    const casing = tube(0.3, 0.3, 1.5, paint);
+    const intake = tube(0.24, 0.24, 0.06, darkMetal);  // the dark opening at the front
+    intake.position.z = -0.75;
+    const ring = tube(0.31, 0.31, 0.12, red);
+    ring.position.z = -0.6;
+    const nozzle = tube(0.24, 0.18, 0.8, darkMetal);
+    nozzle.position.z = 1.1;
+
+    engine.add(casing, intake, ring, nozzle, this.makeFlame());
     return engine;
   }
 
   makeFlame() {
     // Move the cone inside its geometry so that its BASE is at the origin.
     // Then scale.z makes the flame longer backwards only, and it stays attached to the engine.
-    const geometry = new THREE.ConeGeometry(0.26, 1, 16);
+    const geometry = new THREE.ConeGeometry(0.16, 1, 16);
     geometry.translate(0, 0.5, 0);
-    geometry.rotateX(Math.PI / 2);              // the tip now points to +z
+    geometry.rotateX(Math.PI / 2);                     // the tip now points to +z
     const flame = new THREE.Mesh(geometry, fire);
-    flame.position.z = 0.85;                    // the back end of the engine
+    flame.position.z = 1.5;                            // the back end of the nozzle
     this.flames.push(flame);
     return flame;
+  }
+
+  makeCannon(side) {
+    const cannon = new THREE.Group();
+    cannon.position.x = side * 2.9;                    // the tip of the wing
+    const base = tube(0.09, 0.11, 1.3, darkMetal, 12);
+    const barrel = tube(0.035, 0.05, 1.7, silver, 12);
+    barrel.position.z = -1.5;
+
+    const muzzle = new THREE.Object3D();               // an empty object: only its position is used
+    muzzle.position.z = -2.35;
+    cannon.add(base, barrel, muzzle);
+    this.muzzles.push(muzzle);
+    return cannon;
+  }
+
+  // A small ring far ahead of the ship: all four cannons aim at its centre.
+  makeAimMark() {
+    const mark = new THREE.Mesh(new THREE.RingGeometry(2, 2.5, 32), aimColor);
+    mark.position.z = -LASER.aimDistance;
+    return mark;
   }
 
   // ---- called once per frame
@@ -158,17 +219,33 @@ export class Ship {
 
   // Turn the parts of the ship. This does not change where the ship flies.
   animate() {
-    const turn = this.velocityX / SHIP.steerSpeed;    // -1 ... +1
-    const climb = this.velocityY / SHIP.steerSpeed;   // -1 ... +1
-
     // The nose points along the velocity (velocityX, velocityY, -speed).
     this.hull.rotation.y = Math.atan2(-this.velocityX, this.speed);
     this.hull.rotation.x = Math.atan2(this.velocityY, Math.hypot(this.velocityX, this.speed));
-    this.hull.rotation.z = -turn * 0.6;               // bank into the turn
-    for (const engine of this.engines) engine.rotation.x = climb * 0.4;
+    this.hull.rotation.z = -this.velocityX / SHIP.steerSpeed * 0.6;   // bank into the turn
+
+    // The wings are closed at the start and open in the first seconds. smoothstep: slow - fast - slow.
+    const open = THREE.MathUtils.smoothstep(this.time, 0.5, 0.5 + SHIP.wingOpenSeconds);
+    for (const wing of this.wings) wing.group.rotation.z = wing.openAngle * open;
+
+    this.droidHead.rotation.y = 0.9 * Math.sin(this.time * 0.9) + 0.3 * Math.sin(this.time * 2.3);
 
     const power = this.speed / SHIP.maxSpeed;         // 0.35 ... 1
     const flicker = 1 + 0.15 * Math.sin(this.time * 45) + 0.1 * Math.sin(this.time * 71);
-    for (const flame of this.flames) flame.scale.z = 2.6 * power * flicker;
+    for (const flame of this.flames) flame.scale.z = 1.8 * power * flicker;
   }
+}
+
+// A flat box from the hinge outwards that gets narrower towards the tip.
+function makeWingGeometry(side) {
+  const length = 2.9;
+  const geometry = new THREE.BoxGeometry(length, 0.07, 1.6);
+  geometry.translate(side * length / 2, 0, 0);         // the hinge end is at x = 0
+  const position = geometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const t = Math.abs(position.getX(i)) / length;     // 0 at the hinge, 1 at the tip
+    position.setZ(i, position.getZ(i) * (1 - 0.45 * t));
+  }
+  geometry.computeVertexNormals();
+  return geometry;
 }
