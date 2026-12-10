@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { DESTROYERS } from './config.js';
-import { colorTexture, makeCanvas, seededRandom } from './textures.js';
+import { makeDestroyerMaterials } from './destroyerTextures.js';
 
-const WEDGE_WIDTH = 56;
+const WEDGE_WIDTH = 56;       // one picture covers 56 x 56 units, then it repeats
 
 // Star Destroyers beside the route. Decoration only: they are outside the corridor of the ship,
 // so they have no collision test. The model is 100 units long, its bow points to -z.
@@ -30,12 +30,7 @@ export class Destroyers {
 }
 
 function makeModel() {
-  const { color, lights } = drawHull();
-  const hull = new THREE.MeshStandardNodeMaterial({
-    map: colorTexture(color),
-    emissiveMap: colorTexture(lights), emissive: 0xffffff, emissiveIntensity: 1.3,   // windows
-    roughness: 0.75, metalness: 0.2,
-  });
+  const { hull, wall } = makeDestroyerMaterials();
   const dark = new THREE.MeshStandardNodeMaterial({ color: 0x2c2f34, roughness: 0.8 });
   const glow = new THREE.MeshBasicNodeMaterial({ color: 0xa8d4ff });
 
@@ -57,16 +52,19 @@ function makeModel() {
     [25, 5, 46, 0.3, 5.5, 25], [17, 4, 33, 0.35, 9.5, 31], [10, 4, 18, 0.5, 13, 37.5],
     [4, 6, 5, 1, 17, 42], [16, 3, 4.5, 0.85, 21, 42],
   ];
-  for (const [w, h, l, front, y, z] of steps) add(makeStep(w, h, l, front), hull, 0, y, z);
+  const sides = [wall, wall, hull, hull, wall, wall];   // a box has 6 sides: +x, -x, +y, -y, +z, -z
+  for (const [w, h, l, front, y, z] of steps) add(makeStep(w, h, l, front), sides, 0, y, z);
   const globe = new THREE.SphereGeometry(1.6, 16, 12);
   for (const x of [-5, 5]) add(globe, hull, x, 23.8, 42);
 
   // three engines at the back
   const engine = new THREE.CylinderGeometry(2.6, 3, 5, 24).rotateX(Math.PI / 2);
-  const disc = new THREE.CircleGeometry(2.3, 24);
+  // The light sticks out 1.5 units. Closer to the engine, the depth buffer could not tell the two
+  // surfaces apart from far away, and they would flicker (z-fighting).
+  const light = new THREE.CylinderGeometry(2, 2.3, 2, 24).rotateX(Math.PI / 2);
   for (const x of [-12, 0, 12]) {
     add(engine, dark, x, 0, 51);
-    add(disc, glow, x, 0, 53.6);
+    add(light, glow, x, 0, 54);
   }
   return model;
 }
@@ -101,33 +99,12 @@ function makeWedge(width, length, height) {
     left, right, top,     // back
   ];
   const uv = corners.map(([x, y, z], i) => (i < 9
-    ? [x / width + 0.5, 0.5 - z / length]        // planar mapping from above
-    : [x / width + 0.5, y / height * 0.1]));     // the back: planar mapping from behind
+    ? [x / WEDGE_WIDTH + 0.5, 0.5 - z / WEDGE_WIDTH]   // planar mapping from above
+    : [x / WEDGE_WIDTH + 0.5, y / WEDGE_WIDTH]));      // the back: planar mapping from behind
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners.flat(), 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv.flat(), 2));
   geometry.computeVertexNormals();               // no shared corners: every side is flat
   return geometry;
-}
-
-// Grey plates, engraved lines and rows of small windows.
-function drawHull() {
-  const size = 2048;
-  const random = seededRandom(21);
-  const color = makeCanvas(size, size, '#b3b6ba');
-  const lights = makeCanvas(size, size, '#000000');
-  for (let i = 0; i < 3200; i++) {
-    const x = random() * size, y = random() * size, w = 12 + 90 * random(), h = 10 + 60 * random();
-    color.fillStyle = random() < 0.5 ? `rgba(60,64,70,${0.3 * random()})` : `rgba(225,228,232,${0.3 * random()})`;
-    color.fillRect(x, y, w, h);
-    color.strokeStyle = 'rgba(50,53,58,0.45)';
-    color.strokeRect(x, y, w, h);
-  }
-  for (let i = 0; i < 1500; i++) {
-    const x = random() * size, y = random() * size;
-    lights.fillStyle = random() < 0.75 ? '#ffe6b0' : '#cfe4ff';
-    for (let k = 0; k < 2 + 8 * random(); k++) lights.fillRect(x + 7 * k, y, 3, 3);
-  }
-  return { color: color.canvas, lights: lights.canvas };
 }
