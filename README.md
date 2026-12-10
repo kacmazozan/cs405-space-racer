@@ -1,0 +1,20 @@
+# Space Racer
+
+CS405 Project 2. (Work in progress: controls, technique table, reused code and AI use come here.)
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+## Assets
+
+| File | Source | Author | Licence | Changes |
+|---|---|---|---|---|
+| `public/textures/milkyway.jpg` | [The Milky Way panorama (eso0932a)](https://www.eso.org/public/images/eso0932a/) | Credit: ESO/S. Brunier | CC BY 4.0 | scaled from 6000 x 3000 to 4096 x 2048, darkened in the game |
+| `public/textures/rock_color.jpg`, `rock_normal.jpg`, `rock_roughness.jpg` | [Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry), Poly Haven | Dimitrios Savva, Rico Cilliers | CC0 | scaled from 2048 to 1024 pixels |
+| Ship and droid textures | drawn in code, `src/shipTextures.js` | own work | | |
+
+The ship and the droid are inspired by Star Wars; the models and pictures are made for this project.

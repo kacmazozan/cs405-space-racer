@@ -1,13 +1,18 @@
 import * as THREE from 'three/webgpu';
 import { ASTEROIDS, PLANET, SHIP } from './config.js';
+import { loadTexture, seededRandom } from './textures.js';
 
 const random = (min, max) => min + Math.random() * (max - min);
 
 // All asteroids are ONE InstancedMesh: the GPU gets one rock shape and a list of
 // matrices and colours (one per asteroid) and draws all of them in a single draw call.
 export class AsteroidField {
-  constructor() {
-    const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
+  // Loading pictures takes time, and a constructor cannot wait: use await AsteroidField.load().
+  static async load() {
+    return new AsteroidField(await loadRockMaterial());
+  }
+
+  constructor(material) {
     this.mesh = new THREE.InstancedMesh(makeRockGeometry(), material, ASTEROIDS.count);
     this.mesh.frustumCulled = false;    // the instances are spread over the whole route: always draw
 
@@ -80,36 +85,76 @@ function makeAsteroid(i) {
   };
 }
 
-// Grey to brown, light or dark.
+// Grey to brown, light or dark. The GPU multiplies it with the colour of the rock picture.
 function randomRockColour() {
-  return new THREE.Color().setHSL(random(0.05, 0.1), random(0.05, 0.3), random(0.35, 0.65));
+  return new THREE.Color().setHSL(random(0.05, 0.1), random(0.05, 0.35), random(0.55, 0.85));
 }
 
-// A sphere of radius 1 with bumps: each vertex moves in or out along its own direction.
+// Rock pictures, repeated 1.5 times along each side of a cube face.
+async function loadRockMaterial() {
+  const [map, normalMap, roughnessMap] = await Promise.all([
+    loadTexture('textures/rock_color.jpg', THREE.SRGBColorSpace),
+    loadTexture('textures/rock_normal.jpg', THREE.NoColorSpace),
+    loadTexture('textures/rock_roughness.jpg', THREE.NoColorSpace),
+  ]);
+  for (const texture of [map, normalMap, roughnessMap]) {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(1.5, 1.5);
+  }
+  const material = new THREE.MeshStandardNodeMaterial({ map, normalMap, roughnessMap });
+  material.normalScale.set(1.5, 1.5);               // make the small dents a bit stronger
+  return material;
+}
+
+// A sphere of radius 1 with bumps and craters: each vertex moves in or out along its own direction.
+// We start from a cube and blow it up to a sphere. Each of the 6 faces keeps its own texture
+// coordinates (u, v from 0 to 1). A SphereGeometry would squeeze the picture together at its poles.
 function makeRockGeometry() {
-  const columns = 40, rows = 24;
-  const geometry = new THREE.SphereGeometry(1, columns, rows);
+  const geometry = new THREE.BoxGeometry(1, 1, 1, 22, 22, 22);
+  const random = seededRandom(7);
+  const craters = Array.from({ length: 9 }, () => ({
+    center: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(),
+    radius: 0.2 + 0.3 * random(),
+  }));
+
   const position = geometry.attributes.position;
   const p = new THREE.Vector3();
   for (let i = 0; i < position.count; i++) {
-    p.fromBufferAttribute(position, i);
+    p.fromBufferAttribute(position, i).normalize();   // cube -> sphere
     const bumps = 0.5 * Math.sin(3.1 * p.x + 1.3) * Math.sin(2.7 * p.y + 0.4) * Math.sin(3.4 * p.z + 2.1)
-                + 0.3 * Math.sin(5.3 * p.x + 4.0 * p.y) * Math.sin(4.7 * p.z + 1.7)
-                + 0.2 * Math.sin(9.1 * p.y + 6.0 * p.z) * Math.sin(8.3 * p.x + 0.6);
-    p.multiplyScalar(0.85 + 0.3 * bumps);           // stays about inside the sphere of radius 1
+                + 0.3 * Math.sin(5.3 * p.x + 4.0 * p.y) * Math.sin(4.7 * p.z + 1.7);
+    let height = 0.88 + 0.3 * bumps;
+    for (const crater of craters) height += craterHeight(p.distanceTo(crater.center) / crater.radius) * crater.radius;
+    p.multiplyScalar(height);                       // stays about inside the sphere of radius 1
     position.setXYZ(i, p.x, p.y, p.z);
   }
   geometry.computeVertexNormals();                  // the surface changed, so the lighting needs new normals
-
-  // The first and last column of a sphere are the same points stored twice (u = 0 and u = 1).
-  // Give both the same average normal, otherwise a line shows in the lighting.
-  const normal = geometry.attributes.normal;
-  const a = new THREE.Vector3(), b = new THREE.Vector3();
-  for (let row = 0; row <= rows; row++) {
-    const first = row * (columns + 1), last = first + columns;
-    a.fromBufferAttribute(normal, first).add(b.fromBufferAttribute(normal, last)).normalize();
-    normal.setXYZ(first, a.x, a.y, a.z);
-    normal.setXYZ(last, a.x, a.y, a.z);
-  }
+  smoothEdges(geometry);
   return geometry;
+}
+
+// d: distance from the middle of the crater, 1 = its edge. A bowl with a raised rim.
+function craterHeight(d) {
+  const bowl = d < 1 ? -0.35 * (1 - d * d) : 0;
+  const rim = 0.1 * Math.exp(-(((d - 1) / 0.2) ** 2));
+  return bowl + rim;
+}
+
+// Where two cube faces meet, each face has its own copy of the points.
+// Give all copies of a point the same average normal, otherwise the edges show in the lighting.
+function smoothEdges(geometry) {
+  const { position, normal } = geometry.attributes;
+  const copies = new Map();             // "x,y,z" -> the indices of the points at that place
+  for (let i = 0; i < position.count; i++) {
+    const key = [position.getX(i), position.getY(i), position.getZ(i)].map((v) => v.toFixed(4)).join();
+    if (!copies.has(key)) copies.set(key, []);
+    copies.get(key).push(i);
+  }
+  const sum = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const indices of copies.values()) {
+    sum.set(0, 0, 0);
+    for (const i of indices) sum.add(n.fromBufferAttribute(normal, i));
+    sum.normalize();
+    for (const i of indices) normal.setXYZ(i, sum.x, sum.y, sum.z);
+  }
 }

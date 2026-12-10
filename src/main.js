@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { PLANET } from './config.js';
 import { Ship } from './ship.js';
 import { AsteroidField } from './asteroids.js';
+import { followCamera, makeSky } from './sky.js';
 import { Laser } from './laser.js';
 import { Explosions } from './explosions.js';
 import { Game } from './game.js';
@@ -14,7 +15,6 @@ await renderer.init();                          // asks the browser for the GPU,
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x03040a);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 12000);   // fov, aspect, near, far
 
 function resize() {
@@ -32,10 +32,13 @@ star.position.set(-1, 0.6, 0.5);                // light comes FROM here; only t
 scene.add(star, new THREE.AmbientLight(0x8090c0, 0.15));
 
 // ---- objects
+const sky = await makeSky();
+scene.add(sky);
+
 const ship = new Ship();
 scene.add(ship.root);
 
-const asteroids = new AsteroidField();
+const asteroids = await AsteroidField.load();
 scene.add(asteroids.mesh);
 
 const laser = new Laser();
@@ -82,6 +85,7 @@ renderer.setAnimationLoop(() => {
   // Temporary camera, fixed behind the ship. The Bezier chase camera replaces it later.
   camera.position.copy(ship.root.position).add(new THREE.Vector3(0, 3, 11));
 
+  followCamera(sky, camera);
   updateUI(game);
 
   renderer.render(scene, camera);

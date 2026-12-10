@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 
-// Helpers for textures. The pictures themselves are drawn in shipTextures.js.
+// Helpers for textures. The pictures of the ship are drawn in shipTextures.js, others are image files.
 
 export function makeCanvas(width, height, color) {
   const canvas = document.createElement('canvas');
@@ -21,6 +21,11 @@ export function colorTexture(image) {
 // A picture that holds NUMBERS (normals, roughness): they must be read exactly as they are stored.
 export function dataTexture(image) {
   return setUp(new THREE.CanvasTexture(image), THREE.NoColorSpace);
+}
+
+// An image file from the public folder. Use SRGBColorSpace for colours, NoColorSpace for numbers.
+export async function loadTexture(url, colorSpace) {
+  return setUp(await new THREE.TextureLoader().loadAsync(url), colorSpace);
 }
 
 function setUp(texture, colorSpace) {
