@@ -34,3 +34,15 @@ export const ASTEROIDS = {
   maxDrift: 7,        // m/s
   maxSpin: 1.2,       // radians per second
 };
+
+export const LASER = {
+  speed: 400,         // m/s, faster than the ship
+  interval: 0.25,     // seconds between two shots (G4: limited fire rate)
+  range: 600,         // a bolt disappears after this distance
+  length: 6,
+};
+
+export const EXPLOSION = {
+  duration: 1.2,      // seconds
+  fragments: 12,
+};

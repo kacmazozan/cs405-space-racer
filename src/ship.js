@@ -5,6 +5,7 @@ import { axis } from './input.js';
 // The ship is a scene graph (S1): every part is placed relative to its parent.
 //
 //   root                 position in the world
+//   ├─ aim mark          shows where the laser goes
 //   └─ hull              tilts when steering
 //      ├─ body, nose, cockpit, fin
 //      └─ wing (x 2)
@@ -18,13 +19,23 @@ const darkMetal = new THREE.MeshStandardNodeMaterial({ color: 0x3a404c, roughnes
 const glass = new THREE.MeshStandardNodeMaterial({ color: 0x16324f, roughness: 0.1, metalness: 0.2 });
 const fire = new THREE.MeshBasicNodeMaterial({ color: 0xff9a3c });   // Basic = not lit: it glows by itself
 
+// A small ring far ahead of the ship: the laser flies through its centre.
+function makeAimMark() {
+  const mark = new THREE.Mesh(
+    new THREE.RingGeometry(1.6, 2, 32),
+    new THREE.MeshBasicNodeMaterial({ color: 0x5dff8a, transparent: true, opacity: 0.6, depthTest: false }),
+  );
+  mark.position.z = -90;
+  return mark;
+}
+
 export class Ship {
   constructor() {
     this.engines = [];                  // filled by makeWing, used by animate
     this.flames = [];
     this.root = new THREE.Group();
     this.hull = this.makeHull();
-    this.root.add(this.hull);
+    this.root.add(this.hull, makeAimMark());
 
     this.reset();
   }

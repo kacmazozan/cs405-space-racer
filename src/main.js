@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import { GAME, PLANET, SHIP } from './config.js';
 import { Ship } from './ship.js';
 import { AsteroidField } from './asteroids.js';
+import { Laser } from './laser.js';
+import { Explosions } from './explosions.js';
 import { Game } from './game.js';
 import { onPress } from './input.js';
 
@@ -35,7 +37,11 @@ scene.add(ship.root);
 const asteroids = new AsteroidField();
 scene.add(asteroids.mesh);
 
-const game = new Game(ship, asteroids);
+const laser = new Laser();
+const explosions = new Explosions();
+scene.add(laser.group, explosions.group);
+
+const game = new Game(ship, asteroids, laser, explosions);
 onPress('KeyR', () => game.restart());
 
 const planet = new THREE.Mesh(
@@ -77,11 +83,11 @@ renderer.setAnimationLoop(() => {
 
   const toWin = ship.root.position.distanceTo(planet.position) - PLANET.winFactor * PLANET.radius;
   const hearts = '♥'.repeat(game.lives) + '♡'.repeat(GAME.lives - game.lives);
-  hud.textContent = `lives    ${hearts}\nspeed    ${ship.speed.toFixed(0)} / ${SHIP.maxSpeed} m/s\ndistance ${Math.max(0, toWin).toFixed(0)} m`;
-  message.textContent = game.state === 'gameover' ? 'GAME OVER\npress R to restart' : '';
+  hud.textContent = `lives    ${hearts}\nscore    ${game.score}\nspeed    ${ship.speed.toFixed(0)} / ${SHIP.maxSpeed} m/s\ndistance ${Math.max(0, toWin).toFixed(0)} m`;
+  message.textContent = game.state === 'gameover' ? `GAME OVER\nscore ${game.score}\npress R to restart` : '';
 
   renderer.render(scene, camera);
 });
 
 // For debugging in the browser console only.
-if (import.meta.env.DEV) window.debug = { game, ship, asteroids, camera, scene, renderer };
+if (import.meta.env.DEV) window.debug = { game, ship, asteroids, laser, explosions, camera, scene, renderer };
