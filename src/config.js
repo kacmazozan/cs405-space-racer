@@ -1,0 +1,36 @@
+// All the numbers of the game in one place. Units: 1 unit = 1 metre, seconds.
+// The ship flies along -z, the direction a Three.js camera looks by default.
+
+export const GAME = {
+  lives: 3,
+  invulnerableSeconds: 2,   // protection after a hit (G5)
+};
+
+export const SHIP = {
+  radius: 2,          // bounding sphere for collisions; a bit smaller than the wings, so near misses feel fair
+  minSpeed: 28,       // above zero: the ship can never stop (G1)
+  maxSpeed: 80,
+  startSpeed: 45,
+  acceleration: 25,   // how fast W / S change the speed, in m/s per second
+  steerSpeed: 22,     // sideways and vertical speed, m/s
+  steerResponse: 5,   // higher = the ship reaches steerSpeed sooner
+  limitX: 45,         // the ship stays inside this corridor
+  limitY: 28,
+};
+
+export const PLANET = {
+  radius: 400,
+  distance: 5600,     // from the start point to the planet's centre
+  winFactor: 1.5,     // the run is won inside winFactor * radius (G2)
+};
+// Distance to fly = 5600 - 1.5 * 400 = 5000 m: 63 s at full speed, 179 s at minimum speed.
+
+export const ASTEROIDS = {
+  count: 140,
+  minRadius: 2,
+  maxRadius: 8,
+  startGap: 250,      // no asteroids in the first metres, so the player can get used to the controls
+  driftingPart: 0.4,  // 40 % of them drift sideways
+  maxDrift: 7,        // m/s
+  maxSpin: 1.2,       // radians per second
+};
