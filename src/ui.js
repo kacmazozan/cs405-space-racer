@@ -12,6 +12,7 @@ const CONTROLS = `
     <tr><td>W / S</td><td>faster / slower</td></tr>
     <tr><td>Left click / Space</td><td>fire the laser</td></tr>
     <tr><td>C</td><td>cockpit / chase camera</td></tr>
+    <tr><td>G</td><td>God mode: free camera</td></tr>
     <tr><td>P</td><td>pause</td></tr>
     <tr><td>R</td><td>restart</td></tr>
   </table>`;
@@ -22,10 +23,14 @@ const SCREENS = {
     ${CONTROLS}<p class="go">press Enter to start</p>`,
   intro: () => '',
   playing: () => '',
+  god: () => '',
+  returning: () => '',
   paused: () => `<h1>PAUSED</h1>${CONTROLS}<p class="go">press P to continue</p>`,
   gameover: (game) => `<h1>GAME OVER</h1><p>score ${game.score}</p><p class="go">press R to restart</p>`,
   win: (game) => `<h1>YOU REACHED THE DEATH STAR</h1><p>score ${game.score}</p><p class="go">press R to play again</p>`,
 };
+
+const GOD_HELP = ['', 'GOD MODE, the game is paused', 'drag   look around', 'WASD   fly', 'Q / E  down / up', 'Shift  faster', 'G      back to the game'];
 
 let shownState = null;
 
@@ -36,6 +41,7 @@ export function updateUI(game) {
     `score    ${game.score}`,
     `distance ${game.distanceLeft().toFixed(0)} m`,
     `speed    ${game.ship.speed.toFixed(0)} / ${SHIP.maxSpeed} m/s`,
+    ...(game.state === 'god' ? GOD_HELP : []),
   ].join('\n');
 
   pointer.hidden = game.state !== 'playing' || !mouse.active;

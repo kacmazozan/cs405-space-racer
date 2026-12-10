@@ -79,3 +79,11 @@ export const CAMERA = {
   eyeSeconds: 0.6,        // duration of one chase curve: smaller = the camera follows more tightly
   targetSeconds: 0.45,
 };
+
+export const GOD = {
+  speed: 60,              // m/s
+  fastSpeed: 500,         // with Shift
+  response: 5,            // higher = the camera reaches its speed sooner
+  turnPerPixel: 0.004,    // radians
+  returnSeconds: 2.4,
+};

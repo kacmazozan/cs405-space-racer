@@ -162,7 +162,7 @@ export class Ship {
 
   // A small ring far ahead of the ship: all four cannons aim at its centre.
   makeAimMark() {
-    const mark = new THREE.Mesh(new THREE.RingGeometry(2, 2.5, 32), aimColor);
+    const mark = this.aimMark = new THREE.Mesh(new THREE.RingGeometry(2, 2.5, 32), aimColor);
     mark.position.z = -LASER.aimDistance;
     return mark;
   }

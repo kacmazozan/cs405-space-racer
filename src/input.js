@@ -15,7 +15,21 @@ addEventListener('blur', () => down.clear());   // window lost focus: no stuck k
 // The left button is stored like a key: isDown('MouseLeft').
 export const mouse = { x: 0, y: 0, active: false };   // active = the mouse steers the ship
 
+// How far the mouse was dragged (moved with the left button held), in pixels, since the last call.
+let dragX = 0, dragY = 0, lastX = 0, lastY = 0;
+export function takeDrag() {
+  const drag = { x: dragX, y: dragY };
+  dragX = dragY = 0;
+  return drag;
+}
+
 addEventListener('pointermove', (e) => {
+  if (isDown('MouseLeft')) {
+    dragX += e.clientX - lastX;
+    dragY += e.clientY - lastY;
+  }
+  lastX = e.clientX;
+  lastY = e.clientY;
   mouse.x = e.clientX / innerWidth * 2 - 1;
   mouse.y = 1 - e.clientY / innerHeight * 2;
   mouse.active = true;

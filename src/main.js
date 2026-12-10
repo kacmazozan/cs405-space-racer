@@ -10,6 +10,7 @@ import { Explosions } from './explosions.js';
 import { Game } from './game.js';
 import { onPress } from './input.js';
 import { CameraRig } from './cameraRig.js';
+import { GodMode } from './godMode.js';
 import { readSteering } from './steering.js';
 import { updateUI } from './ui.js';
 
@@ -61,6 +62,8 @@ const game = new Game(ship, planet, destroyers, asteroids, laser, explosions);
 const rig = new CameraRig(camera, ship);
 onPress('Enter', () => (game.state === 'intro' ? skipIntro() : game.start()));
 onPress('KeyC', () => { if (game.state === 'playing') rig.switchView(); });
+const god = new GodMode(camera, game);
+onPress('KeyG', () => god.toggle());
 onPress('KeyP', () => game.togglePause());
 onPress('KeyR', () => {
   if (game.state === 'start') return;
@@ -94,10 +97,12 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, (now - last) / 1000);   // seconds since the last frame; at most 0.05
   last = now;
 
-  ship.wanted = readSteering(ship, camera);
+  if (game.state === 'playing') ship.wanted = readSteering(ship, camera);
   game.update(dt);
 
-  rig.update(game.clockStopped ? 0 : dt);       // after the ship, so that it uses the new position
+  if (god.active) god.update(dt);
+  else rig.update(game.clockStopped ? 0 : dt);  // after the ship, so that it uses the new position
+  ship.aimMark.visible = !god.active;
   if (rig.introFinished) game.endIntro();
 
   followCamera(sky, camera);
@@ -107,4 +112,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // For debugging in the browser console only.
-if (import.meta.env.DEV) window.debug = { game, rig, ship, planet, destroyers, sky, asteroids, laser, explosions, camera, scene, renderer };
+if (import.meta.env.DEV) window.debug = { game, rig, god, ship, planet, destroyers, sky, asteroids, laser, explosions, camera, scene, renderer };

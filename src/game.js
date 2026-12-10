@@ -8,6 +8,7 @@ import { spheresTouch } from './collision.js';
 //                              playing --> gameover   (no lives left)
 //                              playing --> win        (close enough to the planet)
 //   R: a new run, from every state except start
+//   G: God mode, from every state except start (see godMode.js)
 export class Game {
   constructor(ship, planet, destroyers, asteroids, laser, explosions) {
     this.ship = ship;
@@ -48,8 +49,8 @@ export class Game {
     this.explosions.reset();
   }
 
-  // Start screen and pause: the game clock stands still. Only the game stops, the page keeps rendering.
-  get clockStopped() { return this.state === 'start' || this.state === 'paused'; }
+  // Start screen, pause and God mode: the game clock stands still. Only the game stops, the page keeps rendering.
+  get clockStopped() { return ['start', 'paused', 'god', 'returning'].includes(this.state); }
 
   update(dt) {
     if (this.clockStopped) return;
