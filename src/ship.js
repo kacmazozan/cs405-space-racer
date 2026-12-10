@@ -55,6 +55,7 @@ export class Ship {
     this.speed = SHIP.startSpeed;       // forward speed
     this.velocityX = 0;                 // sideways speed
     this.velocityY = 0;                 // vertical speed
+    this.wanted = { x: 0, y: 0, response: SHIP.keyResponse };   // the speeds the player asks for, see steering.js
     this.time = 0;                      // game time since the start of the run
     this.hull.visible = true;
     this.animate();
@@ -187,10 +188,10 @@ export class Ship {
 
     // 2. steering: the velocity glides towards the wanted one instead of jumping to it.
     //    k = the part of the gap closed this frame; with exp() it is independent of the frame rate.
-    const k = 1 - Math.exp(-SHIP.steerResponse * dt);
+    const k = 1 - Math.exp(-this.wanted.response * dt);
     const p = this.root.position;
-    const wantedX = slowAtEdge(axis('ArrowLeft', 'ArrowRight') * SHIP.steerSpeed, p.x, SHIP.limitX);
-    const wantedY = slowAtEdge(axis('ArrowDown', 'ArrowUp') * SHIP.steerSpeed, p.y, SHIP.limitY);
+    const wantedX = slowAtEdge(this.wanted.x, p.x, SHIP.limitX);
+    const wantedY = slowAtEdge(this.wanted.y, p.y, SHIP.limitY);
     this.velocityX += (wantedX - this.velocityX) * k;
     this.velocityY += (wantedY - this.velocityY) * k;
 

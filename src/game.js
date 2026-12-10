@@ -1,4 +1,5 @@
 import { GAME, PLANET, SHIP } from './config.js';
+import { mouse } from './input.js';
 import { spheresTouch } from './collision.js';
 
 // The rules of the game: lives, score, collisions, and which state the game is in.
@@ -21,7 +22,11 @@ export class Game {
 
   // ---- the keys (see main.js)
   start() { if (this.state === 'start') this.state = 'intro'; }
-  endIntro() { if (this.state === 'intro') this.state = 'playing'; }
+  endIntro() {
+    if (this.state !== 'intro') return;
+    this.state = 'playing';
+    mouse.active = false;               // fly straight until the player moves the mouse or presses a key
+  }
   restart() { if (this.state !== 'start') this.newRun(); }
   togglePause() {
     if (this.state === 'playing') this.state = 'paused';
@@ -34,6 +39,7 @@ export class Game {
     this.lives = GAME.lives;
     this.score = 0;                     // asteroids destroyed by the laser (G6)
     this.invulnerableTime = 0;          // seconds of protection left
+    mouse.active = false;
     this.ship.reset();
     this.planet.reset();
     this.destroyers.reset();

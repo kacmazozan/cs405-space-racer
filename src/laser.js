@@ -23,7 +23,7 @@ export class Laser {
   // Moves the bolts and returns the asteroids they hit in this frame.
   update(dt, ship, asteroids) {
     this.cooldown = Math.max(0, this.cooldown - dt);
-    if (isDown('Space') && this.cooldown === 0) {
+    if ((isDown('Space') || isDown('MouseLeft')) && this.cooldown === 0) {
       this.fire(ship);
       this.cooldown = LASER.interval;
     }

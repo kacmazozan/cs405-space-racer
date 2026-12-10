@@ -1,4 +1,4 @@
-// Keyboard state: isDown('ArrowLeft') is true while that key is held.
+// Keyboard and mouse. isDown('ArrowLeft') is true while that key is held.
 // We use event.code (the key's position) and not event.key (the letter it types),
 // so Caps Lock, Shift and the keyboard layout make no difference.
 
@@ -10,6 +10,20 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => down.delete(e.code));
 addEventListener('blur', () => down.clear());   // window lost focus: no stuck keys
+
+// The mouse. x and y are -1 ... 1, with 0 in the middle of the window and +y up, as the GPU counts them.
+// The left button is stored like a key: isDown('MouseLeft').
+export const mouse = { x: 0, y: 0, active: false };   // active = the mouse steers the ship
+
+addEventListener('pointermove', (e) => {
+  mouse.x = e.clientX / innerWidth * 2 - 1;
+  mouse.y = 1 - e.clientY / innerHeight * 2;
+  mouse.active = true;
+});
+addEventListener('pointerdown', (e) => { if (e.button === 0) down.add('MouseLeft'); });
+addEventListener('pointerup', (e) => { if (e.button === 0) down.delete('MouseLeft'); });
+// The mouse left the window: stop steering with it, the ship flies straight on.
+document.documentElement.addEventListener('pointerleave', () => { mouse.active = false; });
 
 export const isDown = (code) => down.has(code);
 

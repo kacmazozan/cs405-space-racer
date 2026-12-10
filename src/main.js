@@ -10,6 +10,7 @@ import { Explosions } from './explosions.js';
 import { Game } from './game.js';
 import { onPress } from './input.js';
 import { CameraRig } from './cameraRig.js';
+import { readSteering } from './steering.js';
 import { updateUI } from './ui.js';
 
 // ---- renderer, scene, camera
@@ -93,6 +94,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, (now - last) / 1000);   // seconds since the last frame; at most 0.05
   last = now;
 
+  ship.wanted = readSteering(ship, camera);
   game.update(dt);
 
   rig.update(game.clockStopped ? 0 : dt);       // after the ship, so that it uses the new position

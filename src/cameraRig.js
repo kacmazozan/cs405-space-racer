@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { CAMERA, SHIP } from './config.js';
+import { CAMERA, LASER, SHIP } from './config.js';
 import { BezierMove, piecewise, startHandle } from './bezier.js';
 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -53,19 +53,23 @@ export class CameraRig {
   // so the camera trails; the target is on the other side, so it looks where the ship goes.
   chaseGoal() {
     const { velocityX: vx, velocityY: vy, speed } = this.ship;
+    const look = 18 / speed;            // the camera turns by a part of the angle of the nose
     return {
       eye: vec(-vx * 0.12, 3 - vy * 0.08, 11 + (speed - SHIP.startSpeed) * 0.05),
-      target: vec(vx * 0.4, 2.6 + vy * 0.4, -40),
+      target: vec(vx * look, 1.8 + vy * look, -40),   // straight ahead: the aim ring is mid-screen
     };
   }
 
   // The seat of the pilot. hull.matrix takes a point from the hull's frame to the ship's local frame.
+  // The pilot's head turns only half as far as the nose, so the aim ring moves on the screen
+  // and the mouse can point at things in this view too.
   cockpitGoal() {
     const { hull } = this.ship;
     hull.updateMatrix();
+    const halfTurn = new THREE.Euler(hull.rotation.x / 2, hull.rotation.y / 2, 0, 'YXZ');
     return {
       eye: vec(0, 0.85, -0.55).applyMatrix4(hull.matrix),
-      target: vec(0, 0.4, -60).applyMatrix4(hull.matrix),
+      target: vec(0, 0, -LASER.aimDistance).applyEuler(halfTurn),
     };
   }
 

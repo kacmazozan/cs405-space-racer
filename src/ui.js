@@ -1,14 +1,16 @@
 import { GAME, SHIP } from './config.js';
+import { mouse } from './input.js';
 
 // The HUD (always visible) and the screen for each game state, as normal HTML on top of the canvas.
 const hud = document.getElementById('hud');
 const screen = document.getElementById('screen');
+const pointer = document.getElementById('pointer');   // a small dot that replaces the mouse arrow
 
 const CONTROLS = `
   <table>
-    <tr><td>Arrow keys</td><td>steer</td></tr>
+    <tr><td>Mouse / arrow keys</td><td>steer</td></tr>
     <tr><td>W / S</td><td>faster / slower</td></tr>
-    <tr><td>Space</td><td>fire the laser</td></tr>
+    <tr><td>Left click / Space</td><td>fire the laser</td></tr>
     <tr><td>C</td><td>cockpit / chase camera</td></tr>
     <tr><td>P</td><td>pause</td></tr>
     <tr><td>R</td><td>restart</td></tr>
@@ -36,9 +38,14 @@ export function updateUI(game) {
     `speed    ${game.ship.speed.toFixed(0)} / ${SHIP.maxSpeed} m/s`,
   ].join('\n');
 
+  pointer.hidden = game.state !== 'playing' || !mouse.active;
+  pointer.style.left = `${(mouse.x + 1) * 50}%`;
+  pointer.style.top = `${(1 - mouse.y) * 50}%`;
+
   if (game.state !== shownState) {      // rebuild the screen only when the state changes
     shownState = game.state;
     screen.innerHTML = SCREENS[game.state](game);
     screen.hidden = screen.innerHTML === '';
+    document.body.style.cursor = game.state === 'playing' ? 'none' : '';
   }
 }

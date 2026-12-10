@@ -13,7 +13,8 @@ export const SHIP = {
   startSpeed: 45,
   acceleration: 25,   // how fast W / S change the speed, in m/s per second
   steerSpeed: 22,     // sideways and vertical speed, m/s
-  steerResponse: 5,   // higher = the ship reaches steerSpeed sooner
+  keyResponse: 2.8,   // arrow keys: higher = the nose turns faster, lower = softer
+  mouseResponse: 5.5, // the same for the mouse; higher, because the camera turns along and slows the ring down
   limitX: 45,         // the ship stays inside this corridor
   limitY: 28,
   wingAngle: 0.28,    // how far each wing opens (radians, 16 degrees)
