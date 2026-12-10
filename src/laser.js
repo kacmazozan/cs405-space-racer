@@ -20,17 +20,17 @@ export class Laser {
   }
 
   // Moves the bolts and returns the asteroids they hit in this frame.
-  update(dt, shipPosition, asteroids) {
+  update(dt, ship, asteroids) {
     this.cooldown = Math.max(0, this.cooldown - dt);
     if (isDown('Space') && this.cooldown === 0) {
-      this.fire(shipPosition);
+      this.fire(ship);
       this.cooldown = LASER.interval;
     }
 
     const hits = [];
     for (const bolt of this.bolts) {
       const start = bolt.mesh.position.clone();
-      bolt.mesh.position.z -= LASER.speed * dt;
+      bolt.mesh.position.addScaledVector(bolt.direction, LASER.speed * dt);
       bolt.flown += LASER.speed * dt;
 
       const target = this.findTarget(start, bolt.mesh.position, asteroids, hits);
@@ -44,12 +44,14 @@ export class Laser {
     return hits;
   }
 
-  fire(shipPosition) {
+  // The bolt takes the direction of the nose at the moment of firing, and keeps it.
+  fire(ship) {
+    const direction = ship.noseDirection();
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.copy(shipPosition);
-    mesh.position.z -= 3;               // starts at the nose of the ship
+    mesh.quaternion.copy(ship.hull.quaternion);                             // turned like the ship
+    mesh.position.copy(ship.root.position).addScaledVector(direction, 3);   // starts at the nose
     this.group.add(mesh);
-    this.bolts.push({ mesh, flown: 0, finished: false });
+    this.bolts.push({ mesh, direction, flown: 0, finished: false });
   }
 
   // The asteroid on the path from start to end; if there are several, the one nearest to start.

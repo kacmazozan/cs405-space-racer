@@ -29,7 +29,7 @@ export class Game {
     this.ship.update(dt);
     this.asteroids.update(dt);
 
-    for (const asteroid of this.laser.update(dt, this.ship.root.position, this.asteroids.list)) {
+    for (const asteroid of this.laser.update(dt, this.ship, this.asteroids.list)) {
       this.destroy(asteroid);
       this.score += 1;
     }

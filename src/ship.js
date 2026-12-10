@@ -5,8 +5,8 @@ import { axis } from './input.js';
 // The ship is a scene graph (S1): every part is placed relative to its parent.
 //
 //   root                 position in the world
-//   ├─ aim mark          shows where the laser goes
-//   └─ hull              tilts when steering
+//   └─ hull              its nose points where the ship flies; it banks in turns
+//      ├─ aim mark       shows where the laser goes
 //      ├─ body, nose, cockpit, fin
 //      └─ wing (x 2)
 //         └─ engine      swivels up / down when steering
@@ -29,13 +29,20 @@ function makeAimMark() {
   return mark;
 }
 
+// Near the edge of the corridor the allowed speed towards it goes down to zero,
+// so the ship stops there softly instead of hitting an invisible wall.
+function slowAtEdge(wantedSpeed, position, limit) {
+  const room = 1.2;                     // allowed speed per metre left to the edge
+  return THREE.MathUtils.clamp(wantedSpeed, (-limit - position) * room, (limit - position) * room);
+}
+
 export class Ship {
   constructor() {
     this.engines = [];                  // filled by makeWing, used by animate
     this.flames = [];
     this.root = new THREE.Group();
     this.hull = this.makeHull();
-    this.root.add(this.hull, makeAimMark());
+    this.root.add(this.hull);
 
     this.reset();
   }
@@ -54,6 +61,7 @@ export class Ship {
 
   makeHull() {
     const hull = new THREE.Group();
+    hull.rotation.order = 'YXZ';        // turn left / right first, then nose up / down, then bank
 
     // Cylinders and cones stand along y: rotate them so that they lie along z.
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 3, 24), paint);
@@ -70,7 +78,7 @@ export class Ship {
     const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.9), paint);
     fin.position.set(0, 1, 1);
 
-    hull.add(body, nose, cockpit, fin, this.makeWing(-1), this.makeWing(+1));
+    hull.add(makeAimMark(), body, nose, cockpit, fin, this.makeWing(-1), this.makeWing(+1));
     return hull;
   }
 
@@ -126,13 +134,13 @@ export class Ship {
     // 2. steering: the velocity glides towards the wanted one instead of jumping to it.
     //    k = the part of the gap closed this frame; with exp() it is independent of the frame rate.
     const k = 1 - Math.exp(-SHIP.steerResponse * dt);
-    const wantedX = axis('ArrowLeft', 'ArrowRight') * SHIP.steerSpeed;
-    const wantedY = axis('ArrowDown', 'ArrowUp') * SHIP.steerSpeed;
+    const p = this.root.position;
+    const wantedX = slowAtEdge(axis('ArrowLeft', 'ArrowRight') * SHIP.steerSpeed, p.x, SHIP.limitX);
+    const wantedY = slowAtEdge(axis('ArrowDown', 'ArrowUp') * SHIP.steerSpeed, p.y, SHIP.limitY);
     this.velocityX += (wantedX - this.velocityX) * k;
     this.velocityY += (wantedY - this.velocityY) * k;
 
     // 3. position += velocity * dt
-    const p = this.root.position;
     p.x = THREE.MathUtils.clamp(p.x + this.velocityX * dt, -SHIP.limitX, SHIP.limitX);
     p.y = THREE.MathUtils.clamp(p.y + this.velocityY * dt, -SHIP.limitY, SHIP.limitY);
     p.z -= this.speed * dt;
@@ -143,13 +151,20 @@ export class Ship {
     this.hull.visible = protectedTime === 0 || Math.floor(protectedTime * 10) % 2 === 0;
   }
 
-  // Only for the eye: nothing here changes where the ship flies.
+  // Unit vector from the ship through its nose, in world space. The laser flies this way.
+  noseDirection() {
+    return new THREE.Vector3(0, 0, -1).applyQuaternion(this.hull.quaternion);
+  }
+
+  // Turn the parts of the ship. This does not change where the ship flies.
   animate() {
     const turn = this.velocityX / SHIP.steerSpeed;    // -1 ... +1
     const climb = this.velocityY / SHIP.steerSpeed;   // -1 ... +1
 
-    this.hull.rotation.z = -turn * 0.6;
-    this.hull.rotation.x = climb * 0.35;
+    // The nose points along the velocity (velocityX, velocityY, -speed).
+    this.hull.rotation.y = Math.atan2(-this.velocityX, this.speed);
+    this.hull.rotation.x = Math.atan2(this.velocityY, Math.hypot(this.velocityX, this.speed));
+    this.hull.rotation.z = -turn * 0.6;               // bank into the turn
     for (const engine of this.engines) engine.rotation.x = climb * 0.4;
 
     const power = this.speed / SHIP.maxSpeed;         // 0.35 ... 1
