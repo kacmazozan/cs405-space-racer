@@ -24,6 +24,13 @@ export const PLANET = {
   radius: 400,
   distance: 5600,     // from the start point to the planet's centre
   winFactor: 1.5,     // the run is won inside winFactor * radius (G2)
+  spin: 0.004,        // turns slowly, radians per second
+  startAngle: -0.2,
+  dish: {             // the big dish of the Death Star
+    direction: [-0.35, 0.42, 0.84],   // from the centre of the planet, towards the player and up
+    angle: 0.34,      // its radius as an angle (radians, about 19 degrees)
+    depth: 0.07,      // part of the planet's radius
+  },
 };
 // Distance to fly = 5600 - 1.5 * 400 = 5000 m: 63 s at full speed, 179 s at minimum speed.
 

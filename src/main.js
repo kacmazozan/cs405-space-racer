@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { PLANET } from './config.js';
 import { Ship } from './ship.js';
 import { AsteroidField } from './asteroids.js';
+import { Planet } from './planet.js';
 import { followCamera, makeSky } from './sky.js';
 import { Laser } from './laser.js';
 import { Explosions } from './explosions.js';
@@ -45,12 +46,8 @@ const laser = new Laser();
 const explosions = new Explosions();
 scene.add(laser.group, explosions.group);
 
-const planet = new THREE.Mesh(
-  new THREE.SphereGeometry(PLANET.radius, 96, 48),
-  new THREE.MeshStandardNodeMaterial({ color: 0x3f74b5, roughness: 0.9 }),
-);
-planet.position.set(0, 0, -PLANET.distance);
-scene.add(planet);
+const planet = new Planet();
+scene.add(planet.mesh);
 
 scene.add(makeDust(4000));
 
@@ -92,4 +89,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // For debugging in the browser console only.
-if (import.meta.env.DEV) window.debug = { game, ship, asteroids, laser, explosions, camera, scene, renderer };
+if (import.meta.env.DEV) window.debug = { game, ship, planet, sky, asteroids, laser, explosions, camera, scene, renderer };

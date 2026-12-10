@@ -15,12 +15,12 @@ const CONTROLS = `
 
 const SCREENS = {
   start: () => `<h1>SPACE RACER</h1>
-    <p>Reach the planet. Shoot the asteroids or dodge them.<br>You have ${GAME.lives} lives.</p>
+    <p>Reach the Death Star. Shoot the asteroids or dodge them.<br>You have ${GAME.lives} lives.</p>
     ${CONTROLS}<p class="go">press Enter to start</p>`,
   playing: () => '',
   paused: () => `<h1>PAUSED</h1>${CONTROLS}<p class="go">press P to continue</p>`,
   gameover: (game) => `<h1>GAME OVER</h1><p>score ${game.score}</p><p class="go">press R to restart</p>`,
-  win: (game) => `<h1>YOU REACHED THE PLANET</h1><p>score ${game.score}</p><p class="go">press R to play again</p>`,
+  win: (game) => `<h1>YOU REACHED THE DEATH STAR</h1><p>score ${game.score}</p><p class="go">press R to play again</p>`,
 };
 
 let shownState = null;

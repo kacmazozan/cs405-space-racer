@@ -33,6 +33,7 @@ export class Game {
     this.score = 0;                     // asteroids destroyed by the laser (G6)
     this.invulnerableTime = 0;          // seconds of protection left
     this.ship.reset();
+    this.planet.reset();
     this.asteroids.reset();
     this.laser.reset();
     this.explosions.reset();
@@ -45,6 +46,7 @@ export class Game {
     if (this.state !== 'playing') return;   // game over or win: nothing else moves any more
 
     this.ship.update(dt);
+    this.planet.update(dt);
     this.asteroids.update(dt);
 
     for (const asteroid of this.laser.update(dt, this.ship, this.asteroids.list)) {
