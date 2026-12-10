@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { LASER, SHIP } from './config.js';
 import { axis } from './input.js';
+import { makeShipMaterials } from './shipTextures.js';
 
 // The ship, inspired by the X-wing of Star Wars and built from simple shapes.
 // It is a scene graph (S1): every part is placed relative to its parent.
@@ -17,16 +18,9 @@ import { axis } from './input.js';
 //         └─ engine
 //            └─ flame        flickers, longer at high speed
 
-const standard = (color, roughness, metalness, flatShading = false) =>
-  new THREE.MeshStandardNodeMaterial({ color, roughness, metalness, flatShading });
-
-const paint = standard(0xc9ccd0, 0.5, 0.25, true);       // flat shading: the edges of the fuselage stay visible
-const red = standard(0xa8281f, 0.6, 0.1);
-const darkMetal = standard(0x34383f, 0.5, 0.6);
-const glass = standard(0x10161f, 0.1, 0.3);
-const white = standard(0xe8ebef, 0.4, 0.1);
-const blue = standard(0x1f4fb0, 0.4, 0.2);
-const silver = standard(0xb9c0c8, 0.3, 0.7);
+const textured = makeShipMaterials();   // fuselage, wing, engine, ... (see shipTextures.js)
+const darkMetal = new THREE.MeshStandardNodeMaterial({ color: 0x34383f, roughness: 0.5, metalness: 0.6 });
+const silver = new THREE.MeshStandardNodeMaterial({ color: 0xb9c0c8, roughness: 0.3, metalness: 0.7 });
 const fire = new THREE.MeshBasicNodeMaterial({ color: 0xff7a4a });   // Basic = not lit: it glows by itself
 const aimColor = new THREE.MeshBasicNodeMaterial({ color: 0xffd05c, transparent: true, opacity: 0.6, depthTest: false });
 
@@ -72,16 +66,19 @@ export class Ship {
     const hull = new THREE.Group();
     hull.rotation.order = 'YXZ';        // turn left / right first, then nose up / down, then bank
 
-    const front = tube(0.2, 0.52, 3.6, paint, 8);      // 8 sides, getting thinner towards the nose
+    const front = tube(0.2, 0.52, 3.6, textured.fuselage, 8);   // 8 sides, getting thinner towards the nose
     front.position.z = -2;
     const nose = tube(0.1, 0.2, 0.35, darkMetal, 8);
     nose.position.z = -3.97;
-    const back = tube(0.52, 0.6, 2.3, paint, 8);
+    const back = tube(0.52, 0.6, 2.3, textured.fuselage, 8);
     back.position.z = 0.95;
-    const tail = tube(0.45, 0.4, 0.15, darkMetal, 8);
+    // a cylinder has three materials: its side, its front end and its back end
+    const tail = tube(0.52, 0.48, 0.12, [darkMetal, darkMetal, textured.backPlate], 8);
     tail.position.z = 2.15;
 
-    const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), glass);
+    const canopyGeometry = new THREE.SphereGeometry(1, 32, 24);
+    canopyGeometry.rotateX(-Math.PI / 2);              // its poles point forward and back: so do the frame lines
+    const canopy = new THREE.Mesh(canopyGeometry, textured.canopy);
     canopy.scale.set(0.3, 0.32, 0.9);   // a sphere stretched along z
     canopy.position.set(0, 0.4, -0.75);
 
@@ -98,21 +95,15 @@ export class Ship {
   // An astromech droid: only its shoulders and its head stick out of the hull.
   makeDroid() {
     const droid = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.3, 24), white);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.4, 32), textured.droidBody);
     body.position.y = 0.1;
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.05, 24), blue);
-    collar.position.y = 0.2;
 
     this.droidHead = new THREE.Group();
-    this.droidHead.position.y = 0.25;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 12, 0, 2 * Math.PI, 0, Math.PI / 2), silver);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.226, 0.05, 24), blue);
-    band.position.y = 0.05;
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), darkMetal);
-    eye.position.set(0, 0.11, -0.18);
-    this.droidHead.add(dome, band, eye);
+    this.droidHead.position.y = 0.3;
+    const halfSphere = new THREE.SphereGeometry(0.26, 32, 16, 0, 2 * Math.PI, 0, Math.PI / 2);
+    this.droidHead.add(new THREE.Mesh(halfSphere, textured.droidHead));
 
-    droid.add(body, collar, this.droidHead);
+    droid.add(body, this.droidHead);
     return droid;
   }
 
@@ -121,11 +112,9 @@ export class Ship {
     const wing = new THREE.Group();                    // its origin is the hinge, next to the fuselage
     wing.position.set(side * 0.4, level * 0.05, 1);
 
-    const panel = new THREE.Mesh(makeWingGeometry(side), paint);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.1, 1.02), red);
-    stripe.position.x = side * 2;
+    const panel = new THREE.Mesh(makeWingGeometry(side), textured.wing);
 
-    wing.add(panel, stripe, this.makeEngine(side, level), this.makeCannon(side));
+    wing.add(panel, this.makeEngine(side, level), this.makeCannon(side));
     this.wings.push({ group: wing, openAngle: side * level * SHIP.wingAngle });
     return wing;
   }
@@ -134,15 +123,13 @@ export class Ship {
     const engine = new THREE.Group();
     engine.position.set(side * 0.65, level * 0.3, 0.1);
 
-    const casing = tube(0.3, 0.3, 1.5, paint);
+    const casing = tube(0.3, 0.3, 1.5, textured.engine);
     const intake = tube(0.24, 0.24, 0.06, darkMetal);  // the dark opening at the front
     intake.position.z = -0.75;
-    const ring = tube(0.31, 0.31, 0.12, red);
-    ring.position.z = -0.6;
     const nozzle = tube(0.24, 0.18, 0.8, darkMetal);
     nozzle.position.z = 1.1;
 
-    engine.add(casing, intake, ring, nozzle, this.makeFlame());
+    engine.add(casing, intake, nozzle, this.makeFlame());
     return engine;
   }
 
@@ -237,13 +224,16 @@ export class Ship {
 }
 
 // A flat box from the hinge outwards that gets narrower towards the tip.
+// Its texture coordinates are a planar mapping: u goes from the hinge (0) to the tip (1),
+// v from the back (0) to the front (1). So left and right wing show the same picture, mirrored.
 function makeWingGeometry(side) {
-  const length = 2.9;
-  const geometry = new THREE.BoxGeometry(length, 0.07, 1.6);
+  const length = 2.9, depth = 1.6;
+  const geometry = new THREE.BoxGeometry(length, 0.07, depth);
   geometry.translate(side * length / 2, 0, 0);         // the hinge end is at x = 0
-  const position = geometry.attributes.position;
+  const { position, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
     const t = Math.abs(position.getX(i)) / length;     // 0 at the hinge, 1 at the tip
+    uv.setXY(i, t, 0.5 - position.getZ(i) / depth);
     position.setZ(i, position.getZ(i) * (1 - 0.45 * t));
   }
   geometry.computeVertexNormals();
