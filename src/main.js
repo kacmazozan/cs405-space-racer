@@ -3,6 +3,7 @@ import { PLANET } from './config.js';
 import { Ship } from './ship.js';
 import { AsteroidField } from './asteroids.js';
 import { Planet } from './planet.js';
+import { Destroyers } from './destroyers.js';
 import { followCamera, makeSky } from './sky.js';
 import { Laser } from './laser.js';
 import { Explosions } from './explosions.js';
@@ -49,9 +50,12 @@ scene.add(laser.group, explosions.group);
 const planet = new Planet();
 scene.add(planet.mesh);
 
+const destroyers = new Destroyers();
+scene.add(destroyers.group);
+
 scene.add(makeDust(4000));
 
-const game = new Game(ship, planet, asteroids, laser, explosions);
+const game = new Game(ship, planet, destroyers, asteroids, laser, explosions);
 onPress('Enter', () => game.start());
 onPress('KeyP', () => game.togglePause());
 onPress('KeyR', () => game.restart());
@@ -89,4 +93,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // For debugging in the browser console only.
-if (import.meta.env.DEV) window.debug = { game, ship, planet, sky, asteroids, laser, explosions, camera, scene, renderer };
+if (import.meta.env.DEV) window.debug = { game, ship, planet, destroyers, sky, asteroids, laser, explosions, camera, scene, renderer };

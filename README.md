@@ -16,6 +16,7 @@ npm run dev
 | `public/textures/milkyway.jpg` | [The Milky Way panorama (eso0932a)](https://www.eso.org/public/images/eso0932a/) | Credit: ESO/S. Brunier | CC BY 4.0 | scaled from 6000 x 3000 to 4096 x 2048, darkened in the game |
 | `public/textures/rock_color.jpg`, `rock_normal.jpg`, `rock_roughness.jpg` | [Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry), Poly Haven | Dimitrios Savva, Rico Cilliers | CC0 | scaled from 2048 to 1024 pixels |
 | Ship and droid textures | drawn in code, `src/shipTextures.js` | own work | | |
+| Star Destroyer model and texture | built in code, `src/destroyers.js` | own work | | |
 | Death Star texture | drawn in code, `src/planetTextures.js` | own work | | |
 
-The ship, the droid and the target planet (a Death Star) are inspired by Star Wars; the models and pictures are made for this project.
+The ship, the droid, the Star Destroyers and the target planet (a Death Star) are inspired by Star Wars; the models and pictures are made for this project.

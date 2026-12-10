@@ -58,3 +58,16 @@ export const EXPLOSION = {
   duration: 1.2,      // seconds
   fragments: 12,
 };
+
+// Decoration beside the route. The ship stays within limitX and limitY, far away from them.
+export const DESTROYERS = {
+  length: 500,        // metres
+  speed: 6,           // m/s
+  ships: [            // turn: around the y axis (0 = flies like the player, PI = towards the player)
+    { position: [-330, 60, -900], turn: 0.12, roll: 0.06 },
+    { position: [380, -90, -1500], turn: -0.2, roll: -0.05 },
+    { position: [-420, -120, -2300], turn: Math.PI - 0.25, roll: 0 },
+    { position: [430, 130, -3000], turn: 0.1, roll: 0.08 },
+    { position: [-560, 150, -3900], turn: -0.15, roll: -0.04 },
+  ],
+};

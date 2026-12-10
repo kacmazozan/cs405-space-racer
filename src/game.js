@@ -8,9 +8,10 @@ import { spheresTouch } from './collision.js';
 //                    playing --> win        (close enough to the planet)
 //   R: a new run, from every state except start
 export class Game {
-  constructor(ship, planet, asteroids, laser, explosions) {
+  constructor(ship, planet, destroyers, asteroids, laser, explosions) {
     this.ship = ship;
     this.planet = planet;
+    this.destroyers = destroyers;
     this.asteroids = asteroids;
     this.laser = laser;
     this.explosions = explosions;
@@ -34,6 +35,7 @@ export class Game {
     this.invulnerableTime = 0;          // seconds of protection left
     this.ship.reset();
     this.planet.reset();
+    this.destroyers.reset();
     this.asteroids.reset();
     this.laser.reset();
     this.explosions.reset();
@@ -47,6 +49,7 @@ export class Game {
 
     this.ship.update(dt);
     this.planet.update(dt);
+    this.destroyers.update(dt);
     this.asteroids.update(dt);
 
     for (const asteroid of this.laser.update(dt, this.ship, this.asteroids.list)) {
