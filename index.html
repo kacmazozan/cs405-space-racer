@@ -8,14 +8,19 @@
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
     canvas { display: block; }
-    #hud { position: fixed; left: 16px; top: 12px; color: #dfe8ff; font: 16px/1.5 Menlo, Consolas, monospace; white-space: pre; }
-    #message { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none;
-      color: #fff; font: bold 32px/1.6 Menlo, Consolas, monospace; white-space: pre; text-shadow: 0 0 12px #000; }
+    #hud { position: fixed; z-index: 1; left: 16px; top: 12px; color: #dfe8ff; font: 16px/1.5 Menlo, Consolas, monospace; white-space: pre; }
+    #screen { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center;
+      color: #dfe8ff; background: rgba(3, 4, 10, .55); font: 17px/1.6 Menlo, Consolas, monospace; }
+    #screen[hidden] { display: none; }
+    #screen h1 { margin: 0; color: #fff; font-size: 42px; letter-spacing: 4px; }
+    #screen td { padding: 2px 14px; text-align: left; }
+    #screen td:first-child { color: #5dff8a; text-align: right; }
+    #screen .go { color: #ffb35c; }
   </style>
 </head>
 <body>
   <div id="hud"></div>
-  <div id="message"></div>
+  <div id="screen" hidden></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

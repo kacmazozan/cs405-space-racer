@@ -1,11 +1,12 @@
 import * as THREE from 'three/webgpu';
-import { GAME, PLANET, SHIP } from './config.js';
+import { PLANET } from './config.js';
 import { Ship } from './ship.js';
 import { AsteroidField } from './asteroids.js';
 import { Laser } from './laser.js';
 import { Explosions } from './explosions.js';
 import { Game } from './game.js';
 import { onPress } from './input.js';
+import { updateUI } from './ui.js';
 
 // ---- renderer, scene, camera
 const renderer = new THREE.WebGPURenderer({ antialias: true });
@@ -41,9 +42,6 @@ const laser = new Laser();
 const explosions = new Explosions();
 scene.add(laser.group, explosions.group);
 
-const game = new Game(ship, asteroids, laser, explosions);
-onPress('KeyR', () => game.restart());
-
 const planet = new THREE.Mesh(
   new THREE.SphereGeometry(PLANET.radius, 96, 48),
   new THREE.MeshStandardNodeMaterial({ color: 0x3f74b5, roughness: 0.9 }),
@@ -52,6 +50,11 @@ planet.position.set(0, 0, -PLANET.distance);
 scene.add(planet);
 
 scene.add(makeDust(4000));
+
+const game = new Game(ship, planet, asteroids, laser, explosions);
+onPress('Enter', () => game.start());
+onPress('KeyP', () => game.togglePause());
+onPress('KeyR', () => game.restart());
 
 // Small points along the route. Without something passing by, you cannot see that you move.
 function makeDust(count) {
@@ -67,8 +70,6 @@ function makeDust(count) {
 }
 
 // ---- the game loop: update everything by dt, then draw
-const hud = document.getElementById('hud');
-const message = document.getElementById('message');
 let last = performance.now();
 
 renderer.setAnimationLoop(() => {
@@ -81,10 +82,7 @@ renderer.setAnimationLoop(() => {
   // Temporary camera, fixed behind the ship. The Bezier chase camera replaces it later.
   camera.position.copy(ship.root.position).add(new THREE.Vector3(0, 3, 11));
 
-  const toWin = ship.root.position.distanceTo(planet.position) - PLANET.winFactor * PLANET.radius;
-  const hearts = '♥'.repeat(game.lives) + '♡'.repeat(GAME.lives - game.lives);
-  hud.textContent = `lives    ${hearts}\nscore    ${game.score}\nspeed    ${ship.speed.toFixed(0)} / ${SHIP.maxSpeed} m/s\ndistance ${Math.max(0, toWin).toFixed(0)} m`;
-  message.textContent = game.state === 'gameover' ? `GAME OVER\nscore ${game.score}\npress R to restart` : '';
+  updateUI(game);
 
   renderer.render(scene, camera);
 });

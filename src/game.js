@@ -1,18 +1,34 @@
-import { GAME, SHIP } from './config.js';
+import { GAME, PLANET, SHIP } from './config.js';
 import { spheresTouch } from './collision.js';
 
 // The rules of the game: lives, score, collisions, and which state the game is in.
+//
+//   start --Enter--> playing <--P--> paused
+//                    playing --> gameover   (no lives left)
+//                    playing --> win        (close enough to the planet)
+//   R: a new run, from every state except start
 export class Game {
-  constructor(ship, asteroids, laser, explosions) {
+  constructor(ship, planet, asteroids, laser, explosions) {
     this.ship = ship;
+    this.planet = planet;
     this.asteroids = asteroids;
     this.laser = laser;
     this.explosions = explosions;
-    this.restart();
+    this.newRun();
+    this.state = 'start';
   }
 
-  restart() {
-    this.state = 'playing';             // 'playing' or 'gameover'
+  // ---- the keys (see main.js)
+  start() { if (this.state === 'start') this.state = 'playing'; }
+  restart() { if (this.state !== 'start') this.newRun(); }
+  togglePause() {
+    if (this.state === 'playing') this.state = 'paused';
+    else if (this.state === 'paused') this.state = 'playing';
+  }
+
+  // Everything back to the beginning, without reloading the page.
+  newRun() {
+    this.state = 'playing';
     this.lives = GAME.lives;
     this.score = 0;                     // asteroids destroyed by the laser (G6)
     this.invulnerableTime = 0;          // seconds of protection left
@@ -23,8 +39,10 @@ export class Game {
   }
 
   update(dt) {
-    this.explosions.update(dt);             // also after game over, so that the last one can finish
-    if (this.state !== 'playing') return;   // game over: nothing else moves any more
+    // Start screen and pause: the game clock stands still. Only the game stops, the page keeps rendering.
+    if (this.state === 'start' || this.state === 'paused') return;
+    this.explosions.update(dt);             // also after the end, so that the last one can finish
+    if (this.state !== 'playing') return;   // game over or win: nothing else moves any more
 
     this.ship.update(dt);
     this.asteroids.update(dt);
@@ -37,6 +55,14 @@ export class Game {
     this.invulnerableTime = Math.max(0, this.invulnerableTime - dt);
     if (this.invulnerableTime === 0) this.checkShipHit();
     this.ship.blink(this.invulnerableTime);
+
+    if (this.state === 'playing' && this.distanceLeft() === 0) this.state = 'win';
+  }
+
+  // Metres left to the sphere around the planet in which the run is won (G2).
+  distanceLeft() {
+    const toCenter = this.ship.root.position.distanceTo(this.planet.position);
+    return Math.max(0, toCenter - PLANET.winFactor * PLANET.radius);
   }
 
   destroy(asteroid) {
