@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { LASER, SHIP } from './config.js';
 import { axis } from './input.js';
+import { glowing } from './effects.js';
 import { makeShipMaterials } from './shipTextures.js';
 
 // The ship, inspired by the X-wing of Star Wars and built from simple shapes.
@@ -20,8 +21,8 @@ import { makeShipMaterials } from './shipTextures.js';
 
 const textured = makeShipMaterials();   // fuselage, wing, engine, ... (see shipTextures.js)
 const darkMetal = new THREE.MeshStandardNodeMaterial({ color: 0x34383f, roughness: 0.5, metalness: 0.6 });
-const silver = new THREE.MeshStandardNodeMaterial({ color: 0xb9c0c8, roughness: 0.3, metalness: 0.7 });
-const fire = new THREE.MeshBasicNodeMaterial({ color: 0xff7a4a });   // Basic = not lit: it glows by itself
+const silver = new THREE.MeshStandardNodeMaterial({ color: 0x8f969e, roughness: 0.5, metalness: 0.7 });
+const fire = new THREE.MeshBasicNodeMaterial({ color: glowing(0xff5a22, 5) });   // Basic = not lit: it glows by itself
 const aimColor = new THREE.MeshBasicNodeMaterial({ color: 0xffd05c, transparent: true, opacity: 0.6, depthTest: false });
 
 // A cylinder that lies along z. Three.js makes it stand along y, so we rotate it.

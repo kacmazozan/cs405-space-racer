@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { DESTROYERS } from './config.js';
+import { glowing } from './effects.js';
 import { makeDestroyerMaterials } from './destroyerTextures.js';
 
 const WEDGE_WIDTH = 56;       // one picture covers 56 x 56 units, then it repeats
@@ -32,7 +33,7 @@ export class Destroyers {
 function makeModel() {
   const { hull, wall } = makeDestroyerMaterials();
   const dark = new THREE.MeshStandardNodeMaterial({ color: 0x2c2f34, roughness: 0.8 });
-  const glow = new THREE.MeshBasicNodeMaterial({ color: 0xa8d4ff });
+  const glow = new THREE.MeshBasicNodeMaterial({ color: glowing(0x8cc4ff, 2) });
 
   const model = new THREE.Group();
   const add = (geometry, material, x, y, z) => {

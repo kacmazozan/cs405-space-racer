@@ -183,7 +183,7 @@ function drawBackPlate(layers, random) {
 // ---- canopy: dark glass with a frame. The glass is smooth, the frame is dull (T6: roughness map).
 
 function canopyMaterial() {
-  const color = makeCanvas(512, 512, '#0a1420');
+  const color = makeCanvas(512, 512, '#8ba3c0');
   const roughness = makeCanvas(512, 512, '#141414');
   for (const [g, style] of [[color, '#77777a'], [roughness, '#b0b0b0']]) {
     g.fillStyle = style;
@@ -193,7 +193,8 @@ function canopyMaterial() {
     g.fillRect(0, 472, 512, 40);
   }
   return new THREE.MeshStandardNodeMaterial({
-    map: colorTexture(color.canvas), roughnessMap: dataTexture(roughness.canvas), metalness: 0.3,
+    map: colorTexture(color.canvas), roughnessMap: dataTexture(roughness.canvas),
+    metalness: 0.95,                    // like mirrored glass: its colour comes from what it reflects
   });
 }
 
@@ -258,6 +259,6 @@ function droidHeadMaterial() {
     map: colorTexture(color.canvas),
     roughnessMap: dataTexture(roughness.canvas),
     emissiveMap: colorTexture(emissive.canvas), emissive: 0xffffff, emissiveIntensity: 2.5,
-    metalness: 0.55,
+    metalness: 0.85,
   });
 }

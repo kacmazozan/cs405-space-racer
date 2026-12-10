@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { EXPLOSION } from './config.js';
+import { glowing } from './effects.js';
 
 const flashGeometry = new THREE.SphereGeometry(1, 24, 16);
 const rockGeometry = new THREE.DodecahedronGeometry(1);
@@ -22,7 +23,7 @@ export class Explosions {
     root.position.copy(position);
 
     const flash = new THREE.Mesh(flashGeometry, new THREE.MeshBasicNodeMaterial({
-      color: 0xffb35c,
+      color: glowing(0xff9a40, 6),
       transparent: true,
       blending: THREE.AdditiveBlending,   // adds light to what is behind it, like a real flash
       depthWrite: false,

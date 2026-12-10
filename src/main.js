@@ -11,6 +11,7 @@ import { Game } from './game.js';
 import { onPress } from './input.js';
 import { CameraRig } from './cameraRig.js';
 import { GodMode } from './godMode.js';
+import { makePipeline, reflectSky } from './effects.js';
 import { readSteering } from './steering.js';
 import { updateUI } from './ui.js';
 
@@ -41,6 +42,7 @@ const sky = await makeSky();
 scene.add(sky);
 
 const ship = new Ship();
+reflectSky(ship.root, sky);
 scene.add(ship.root);
 
 const asteroids = await AsteroidField.load();
@@ -89,6 +91,8 @@ function makeDust(count) {
   return new THREE.Points(geometry, new THREE.PointsNodeMaterial({ color: 0x9fb0d0 }));
 }
 
+const pipeline = makePipeline(renderer, scene, camera);
+
 // ---- the game loop: update everything by dt, then draw
 let last = performance.now();
 
@@ -108,8 +112,8 @@ renderer.setAnimationLoop(() => {
   followCamera(sky, camera);
   updateUI(game);
 
-  renderer.render(scene, camera);
+  pipeline.render();                            // draws the scene, then the glow on top
 });
 
 // For debugging in the browser console only.
-if (import.meta.env.DEV) window.debug = { game, rig, god, ship, planet, destroyers, sky, asteroids, laser, explosions, camera, scene, renderer };
+if (import.meta.env.DEV) window.debug = { game, rig, god, pipeline, ship, planet, destroyers, sky, asteroids, laser, explosions, camera, scene, renderer };

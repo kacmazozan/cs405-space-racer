@@ -87,3 +87,10 @@ export const GOD = {
   turnPerPixel: 0.004,    // radians
   returnSeconds: 2.4,
 };
+
+export const EFFECTS = {
+  reflection: 5,          // strength of the sky in the metal and glass of the ship
+  glowStrength: 0.5,
+  glowRadius: 0.15,       // 0 ... 1: how far the light spreads
+  glowThreshold: 1,       // only pixels brighter than this glow
+};

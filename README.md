@@ -28,3 +28,4 @@ The ship, the droid, the Star Destroyers and the target planet (a Death Star) ar
 | cubic Bezier point and derivative, C1 joints | my CS405 Project 1, `src/math/curves.js` | `src/bezier.js` |
 | spherical mapping and the seam fix (`sphUV`, `wrapped`) | CS405 Week 9 code | `src/planet.js` |
 | seeded random numbers | CS405 Week 9 code | `src/textures.js` |
+| environment map set-up and the bloom pipeline (adapted) | CS405 Week 9 code | `src/effects.js` |
