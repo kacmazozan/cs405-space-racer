@@ -9,6 +9,7 @@ const CONTROLS = `
     <tr><td>Arrow keys</td><td>steer</td></tr>
     <tr><td>W / S</td><td>faster / slower</td></tr>
     <tr><td>Space</td><td>fire the laser</td></tr>
+    <tr><td>C</td><td>cockpit / chase camera</td></tr>
     <tr><td>P</td><td>pause</td></tr>
     <tr><td>R</td><td>restart</td></tr>
   </table>`;
@@ -17,6 +18,7 @@ const SCREENS = {
   start: () => `<h1>SPACE RACER</h1>
     <p>Reach the Death Star. Shoot the asteroids or dodge them.<br>You have ${GAME.lives} lives.</p>
     ${CONTROLS}<p class="go">press Enter to start</p>`,
+  intro: () => '',
   playing: () => '',
   paused: () => `<h1>PAUSED</h1>${CONTROLS}<p class="go">press P to continue</p>`,
   gameover: (game) => `<h1>GAME OVER</h1><p>score ${game.score}</p><p class="go">press R to restart</p>`,
@@ -37,6 +39,6 @@ export function updateUI(game) {
   if (game.state !== shownState) {      // rebuild the screen only when the state changes
     shownState = game.state;
     screen.innerHTML = SCREENS[game.state](game);
-    screen.hidden = game.state === 'playing';
+    screen.hidden = screen.innerHTML === '';
   }
 }

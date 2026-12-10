@@ -20,3 +20,11 @@ npm run dev
 | Death Star texture | drawn in code, `src/planetTextures.js` | own work | | |
 
 The ship, the droid, the Star Destroyers and the target planet (a Death Star) are inspired by Star Wars; the models and pictures are made for this project.
+
+## Reused code
+
+| What | From | Now in |
+|---|---|---|
+| cubic Bezier point and derivative, C1 joints | my CS405 Project 1, `src/math/curves.js` | `src/bezier.js` |
+| spherical mapping and the seam fix (`sphUV`, `wrapped`) | CS405 Week 9 code | `src/planet.js` |
+| seeded random numbers | CS405 Week 9 code | `src/textures.js` |

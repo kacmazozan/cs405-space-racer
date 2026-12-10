@@ -71,3 +71,10 @@ export const DESTROYERS = {
     { position: [-560, 150, -3900], turn: -0.15, roll: -0.04 },
   ],
 };
+
+export const CAMERA = {
+  introSeconds: 6,
+  switchSeconds: 1.4,     // from chase to cockpit or back
+  eyeSeconds: 0.6,        // duration of one chase curve: smaller = the camera follows more tightly
+  targetSeconds: 0.45,
+};

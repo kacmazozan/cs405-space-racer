@@ -3,9 +3,9 @@ import { spheresTouch } from './collision.js';
 
 // The rules of the game: lives, score, collisions, and which state the game is in.
 //
-//   start --Enter--> playing <--P--> paused
-//                    playing --> gameover   (no lives left)
-//                    playing --> win        (close enough to the planet)
+//   start --Enter--> intro --> playing <--P--> paused
+//                              playing --> gameover   (no lives left)
+//                              playing --> win        (close enough to the planet)
 //   R: a new run, from every state except start
 export class Game {
   constructor(ship, planet, destroyers, asteroids, laser, explosions) {
@@ -20,7 +20,8 @@ export class Game {
   }
 
   // ---- the keys (see main.js)
-  start() { if (this.state === 'start') this.state = 'playing'; }
+  start() { if (this.state === 'start') this.state = 'intro'; }
+  endIntro() { if (this.state === 'intro') this.state = 'playing'; }
   restart() { if (this.state !== 'start') this.newRun(); }
   togglePause() {
     if (this.state === 'playing') this.state = 'paused';
@@ -41,9 +42,15 @@ export class Game {
     this.explosions.reset();
   }
 
+  // Start screen and pause: the game clock stands still. Only the game stops, the page keeps rendering.
+  get clockStopped() { return this.state === 'start' || this.state === 'paused'; }
+
   update(dt) {
-    // Start screen and pause: the game clock stands still. Only the game stops, the page keeps rendering.
-    if (this.state === 'start' || this.state === 'paused') return;
+    if (this.clockStopped) return;
+    if (this.state === 'intro') {           // the camera flies in: the wings open, but nobody moves yet
+      this.ship.idle(dt);
+      return;
+    }
     this.explosions.update(dt);             // also after the end, so that the last one can finish
     if (this.state !== 'playing') return;   // game over or win: nothing else moves any more
 

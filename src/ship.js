@@ -174,6 +174,12 @@ export class Ship {
     this.animate();
   }
 
+  // Only the moving parts, the ship stays where it is.
+  idle(dt) {
+    this.time += dt;
+    this.animate();
+  }
+
   move(dt) {
     // 1. forward speed: W faster, S slower, kept between the minimum and the maximum
     this.speed += axis('KeyS', 'KeyW') * SHIP.acceleration * dt;

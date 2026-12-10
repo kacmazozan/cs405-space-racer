@@ -9,6 +9,7 @@ import { Laser } from './laser.js';
 import { Explosions } from './explosions.js';
 import { Game } from './game.js';
 import { onPress } from './input.js';
+import { CameraRig } from './cameraRig.js';
 import { updateUI } from './ui.js';
 
 // ---- renderer, scene, camera
@@ -17,7 +18,7 @@ await renderer.init();                          // asks the browser for the GPU,
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 12000);   // fov, aspect, near, far
+const camera = new THREE.PerspectiveCamera(60, 1, 0.2, 12000);   // fov, aspect, near, far
 
 function resize() {
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -56,9 +57,20 @@ scene.add(destroyers.group);
 scene.add(makeDust(4000));
 
 const game = new Game(ship, planet, destroyers, asteroids, laser, explosions);
-onPress('Enter', () => game.start());
+const rig = new CameraRig(camera, ship);
+onPress('Enter', () => (game.state === 'intro' ? skipIntro() : game.start()));
+onPress('KeyC', () => { if (game.state === 'playing') rig.switchView(); });
 onPress('KeyP', () => game.togglePause());
-onPress('KeyR', () => game.restart());
+onPress('KeyR', () => {
+  if (game.state === 'start') return;
+  game.restart();
+  rig.snapToChase();
+});
+
+function skipIntro() {
+  game.endIntro();
+  rig.snapToChase();
+}
 
 // Small points along the route. Without something passing by, you cannot see that you move.
 function makeDust(count) {
@@ -83,8 +95,8 @@ renderer.setAnimationLoop(() => {
 
   game.update(dt);
 
-  // Temporary camera, fixed behind the ship. The Bezier chase camera replaces it later.
-  camera.position.copy(ship.root.position).add(new THREE.Vector3(0, 3, 11));
+  rig.update(game.clockStopped ? 0 : dt);       // after the ship, so that it uses the new position
+  if (rig.introFinished) game.endIntro();
 
   followCamera(sky, camera);
   updateUI(game);
@@ -93,4 +105,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // For debugging in the browser console only.
-if (import.meta.env.DEV) window.debug = { game, ship, planet, destroyers, sky, asteroids, laser, explosions, camera, scene, renderer };
+if (import.meta.env.DEV) window.debug = { game, rig, ship, planet, destroyers, sky, asteroids, laser, explosions, camera, scene, renderer };
