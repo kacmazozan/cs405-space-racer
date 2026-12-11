@@ -15,7 +15,7 @@ import { CameraRig } from './cameraRig.js';
 import { GodMode } from './godMode.js';
 import { makePipeline, reflectSky } from './effects.js';
 import { readSteering } from './steering.js';
-import { freeze, toggleMute } from './sound.js';
+import { freeze, playMusic, toggleMute } from './sound.js';
 import { updateUI } from './ui.js';
 
 // ---- renderer, scene, camera
@@ -113,6 +113,7 @@ renderer.setAnimationLoop(() => {
   if (game.state === 'playing') ship.wanted = readSteering(ship, camera);
   game.update(dt);
   freeze(game.clockStopped);
+  if (!game.clockStopped) playMusic(game.music);
 
   if (god.active) god.update(dt);
   else rig.update(game.clockStopped ? 0 : dt);  // after the ship, so that it uses the new position

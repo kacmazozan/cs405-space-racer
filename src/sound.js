@@ -1,7 +1,19 @@
-// Sound effects with the Web Audio API of the browser. The four sounds are mixed from real
+// Sound effects and music with the Web Audio API of the browser. The four sounds are mixed from real
 // recordings (see README): an elephant and a car on a wet road, a metal spring, an explosion.
 
-const FILES = { laser: 'laser.mp3', tieLaser: 'tie-laser.mp3', tieFlyby: 'tie-flyby.mp3', explosion: 'explosion.mp3' };
+import { MUSIC } from './config.js';
+
+const FILES = {
+  laser: 'sounds/laser.mp3',
+  tieLaser: 'sounds/tie-laser.mp3',
+  tieFlyby: 'sounds/tie-flyby.mp3',
+  explosion: 'sounds/explosion.mp3',
+  // every piece of music: first the intro once, then the loop again and again
+  asteroidsIntro: 'music/asteroids-intro.ogg',
+  asteroidsLoop: 'music/asteroids-loop.ogg',
+  battleIntro: 'music/battle-intro.ogg',
+  battleLoop: 'music/battle-loop.ogg',
+};
 const VOLUME = 0.6;
 
 let context = null;                     // the browser allows sound only after the first key or click
@@ -22,7 +34,7 @@ addEventListener('keydown', start);
 addEventListener('pointerdown', start);
 
 async function load(name) {
-  const response = await fetch(`sounds/${FILES[name]}`);
+  const response = await fetch(FILES[name]);
   buffers[name] = await context.decodeAudioData(await response.arrayBuffer());
 }
 
@@ -61,4 +73,47 @@ function play(name, { volume, pitch = 1, offset = null }) {
 
   source.connect(gain).connect(pan).connect(output);
   source.start();
+}
+
+// ---- music
+
+let music = null;                       // what plays now: { piece, gain, sources }
+
+// piece: 'asteroids', 'battle' or null (silence). Called in every frame: does something only when the piece changes.
+export function playMusic(piece) {
+  if (!context || piece === (music?.piece ?? null)) return;
+  if (piece && !(buffers[`${piece}Intro`] && buffers[`${piece}Loop`])) return;      // still loading
+
+  const now = context.currentTime;
+  if (music) {                          // the old piece gets quieter while the new one gets louder
+    fade(music.gain, 0);
+    for (const source of music.sources) source.stop(now + MUSIC.fadeSeconds);
+  }
+  music = null;
+  if (!piece) return;
+
+  const gain = context.createGain();
+  gain.gain.value = 0;
+  gain.connect(output);
+  fade(gain, MUSIC.volume[piece]);
+  const intro = musicSource(`${piece}Intro`, gain);
+  const loop = musicSource(`${piece}Loop`, gain);
+  loop.loop = true;
+  intro.start(now);
+  loop.start(now + intro.buffer.duration);   // exactly when the intro ends
+  music = { piece, gain, sources: [intro, loop] };
+}
+
+function musicSource(name, gain) {
+  const source = context.createBufferSource();
+  source.buffer = buffers[name];
+  source.connect(gain);
+  return source;
+}
+
+function fade(node, volume) {
+  const now = context.currentTime;
+  node.gain.cancelScheduledValues(now);
+  node.gain.setValueAtTime(node.gain.value, now);
+  node.gain.linearRampToValueAtTime(volume, now + MUSIC.fadeSeconds);
 }

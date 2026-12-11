@@ -129,3 +129,9 @@ export const SQUAD_FIRE = {
   spread: 12,         // metres beside the aim point, 120 m ahead
   clearance: 9,       // a shot passes every rock and TIE fighter by at least this many metres
 };
+
+export const MUSIC = {
+  volume: { asteroids: 0.35, battle: 0.5 },   // the second recording is quieter, so it gets more
+  battleFrom: 2000,   // metres left to the Death Star when the battle music begins
+  fadeSeconds: 2.5,   // one piece fades into the other
+};

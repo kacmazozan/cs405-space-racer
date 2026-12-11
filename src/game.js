@@ -1,4 +1,4 @@
-import { GAME, PLANET, SHIP } from './config.js';
+import { GAME, MUSIC, PLANET, SHIP } from './config.js';
 import { mouse } from './input.js';
 import { spheresTouch } from './collision.js';
 import * as sound from './sound.js';
@@ -58,6 +58,12 @@ export class Game {
 
   // Start screen, pause and God mode: the game clock stands still. Only the game stops, the page keeps rendering.
   get clockStopped() { return ['start', 'paused', 'god', 'returning'].includes(this.state); }
+
+  // The piece of music that fits to this moment (see sound.js).
+  get music() {
+    if (this.state === 'win' || this.state === 'gameover') return null;
+    return this.distanceLeft() < MUSIC.battleFrom ? 'battle' : 'asteroids';
+  }
 
   update(dt) {
     if (this.clockStopped) return;
