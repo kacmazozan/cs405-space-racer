@@ -131,7 +131,7 @@ export const SQUAD_FIRE = {
 };
 
 export const MUSIC = {
-  volume: { asteroids: 0.35, battle: 0.5 },   // the second recording is quieter, so it gets more
-  battleFrom: 2000,   // metres left to the Death Star when the battle music begins
-  fadeSeconds: 2.5,   // one piece fades into the other
+  volume: { battle: 0.5, emergency: 0.4 },   // the first recording is quieter, so it gets more
+  emergencyFrom: 2000, // metres left to the Death Star when the alarm begins
+  fadeSeconds: 2.5,    // one piece fades into the other
 };

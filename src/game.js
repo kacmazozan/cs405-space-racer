@@ -62,7 +62,7 @@ export class Game {
   // The piece of music that fits to this moment (see sound.js).
   get music() {
     if (this.state === 'win' || this.state === 'gameover') return null;
-    return this.distanceLeft() < MUSIC.battleFrom ? 'battle' : 'asteroids';
+    return this.distanceLeft() < MUSIC.emergencyFrom ? 'emergency' : 'battle';
   }
 
   update(dt) {

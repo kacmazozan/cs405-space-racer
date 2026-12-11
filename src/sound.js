@@ -8,11 +8,10 @@ const FILES = {
   tieLaser: 'sounds/tie-laser.mp3',
   tieFlyby: 'sounds/tie-flyby.mp3',
   explosion: 'sounds/explosion.mp3',
-  // every piece of music: first the intro once, then the loop again and again
-  asteroidsIntro: 'music/asteroids-intro.ogg',
-  asteroidsLoop: 'music/asteroids-loop.ogg',
+  // music: first the intro once (if the piece has one), then the loop again and again
   battleIntro: 'music/battle-intro.ogg',
   battleLoop: 'music/battle-loop.ogg',
+  emergencyLoop: 'music/emergency-loop.ogg',
 };
 const VOLUME = 0.6;
 
@@ -79,10 +78,11 @@ function play(name, { volume, pitch = 1, offset = null }) {
 
 let music = null;                       // what plays now: { piece, gain, sources }
 
-// piece: 'asteroids', 'battle' or null (silence). Called in every frame: does something only when the piece changes.
+// piece: 'battle', 'emergency' or null (silence). Called in every frame: does something only when the piece changes.
 export function playMusic(piece) {
   if (!context || piece === (music?.piece ?? null)) return;
-  if (piece && !(buffers[`${piece}Intro`] && buffers[`${piece}Loop`])) return;      // still loading
+  const parts = [`${piece}Intro`, `${piece}Loop`].filter((name) => FILES[name]);
+  if (!parts.every((name) => buffers[name])) return;      // still loading
 
   const now = context.currentTime;
   if (music) {                          // the old piece gets quieter while the new one gets louder
@@ -96,19 +96,17 @@ export function playMusic(piece) {
   gain.gain.value = 0;
   gain.connect(output);
   fade(gain, MUSIC.volume[piece]);
-  const intro = musicSource(`${piece}Intro`, gain);
-  const loop = musicSource(`${piece}Loop`, gain);
-  loop.loop = true;
-  intro.start(now);
-  loop.start(now + intro.buffer.duration);   // exactly when the intro ends
-  music = { piece, gain, sources: [intro, loop] };
-}
-
-function musicSource(name, gain) {
-  const source = context.createBufferSource();
-  source.buffer = buffers[name];
-  source.connect(gain);
-  return source;
+  let startTime = now;
+  const sources = parts.map((name) => {
+    const source = context.createBufferSource();
+    source.buffer = buffers[name];
+    source.loop = name.endsWith('Loop');
+    source.connect(gain);
+    source.start(startTime);
+    startTime += source.buffer.duration;     // the loop starts exactly when the intro ends
+    return source;
+  });
+  music = { piece, gain, sources };
 }
 
 function fade(node, volume) {

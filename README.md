@@ -21,7 +21,7 @@ npm run dev
 | `public/sounds/tie-flyby.mp3` | Freesound: [Elephant Trumpets Growls](https://freesound.org/s/527845/) by D.jones, [Passing Car (Wet road)](https://freesound.org/s/462862/) by Breviceps | see source | CC0 | slowed down, distorted and mixed; pitch falls at the end |
 | `public/sounds/laser.mp3`, `tie-laser.mp3` | Freesound: [Star Wars Energy Blaster Shots Compilation](https://freesound.org/s/703452/) by Sheyvan (a metal slinky with a contact microphone) | see source | CC0 | two single shots cut out, slowed down, bass and echo added |
 | `public/sounds/explosion.mp3` | Freesound: [big explosion](https://freesound.org/s/654171/) by lowpolygon | see source | CC0 | shortened, faded out |
-| `public/music/*.ogg` | OpenGameArt: [Outer Space Music Pack](https://opengameart.org/content/outer-space-music-pack), "Racing Through Asteroids" and "Battle in Outer Space" | Leonardo Paz (leohpaz) | CC BY 4.0 | files renamed, not changed |
+| `public/music/*.ogg` | OpenGameArt: [Outer Space Music Pack](https://opengameart.org/content/outer-space-music-pack), "Battle in Outer Space" and "Emergency!" (with alarm) | Leonardo Paz (leohpaz) | CC BY 4.0 | files renamed, not changed |
 | Death Star texture | drawn in code, `src/planetTextures.js` | own work | | |
 
 The ship, the droid, the Star Destroyers and the target planet (a Death Star) are inspired by Star Wars; the models and pictures are made for this project.
