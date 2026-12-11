@@ -6,12 +6,13 @@ import * as sound from './sound.js';
 // The rules of the game: lives, score, collisions, and which state the game is in.
 //
 //   start --Enter--> intro --> playing <--P--> paused
-//                              playing --> gameover   (no lives left)
-//                              playing --> win        (close enough to the planet)
+//                              playing --> defeat  --> gameover   (no lives left)
+//                              playing --> victory --> win        (close enough to the planet)
+//   defeat and victory are the cutscenes; Enter shows the result at once (see cutscenes.js)
 //   R: a new run, from every state except start
 //   G: God mode, from every state except start (see godMode.js)
 export class Game {
-  constructor(ship, squad, planet, destroyers, battle, asteroids, ties, laser, explosions) {
+  constructor(ship, squad, planet, destroyers, battle, asteroids, ties, laser, explosions, cutscenes) {
     this.ship = ship;
     this.squad = squad;
     this.planet = planet;
@@ -21,6 +22,7 @@ export class Game {
     this.ties = ties;
     this.laser = laser;
     this.explosions = explosions;
+    this.cutscenes = cutscenes;
     this.newRun();
     this.state = 'start';
   }
@@ -33,6 +35,10 @@ export class Game {
     mouse.active = false;               // fly straight until the player moves the mouse or presses a key
   }
   restart() { if (this.state !== 'start') this.newRun(); }
+  endCutscene() {                       // the film goes on behind the result screen
+    if (this.state === 'victory') this.state = 'win';
+    if (this.state === 'defeat') this.state = 'gameover';
+  }
   togglePause() {
     if (this.state === 'playing') this.state = 'paused';
     else if (this.state === 'paused') this.state = 'playing';
@@ -56,6 +62,7 @@ export class Game {
     this.squad.victims.forEach((victim, i) => this.ties.add(this.ship, victim.ship, 4 * i));   // one after the other
     this.laser.reset();
     this.explosions.reset();
+    this.cutscenes.reset();
   }
 
   // Start screen, pause and God mode: the game clock stands still. Only the game stops, the page keeps rendering.
@@ -63,7 +70,7 @@ export class Game {
 
   // The piece of music that fits to this moment (see sound.js).
   get music() {
-    if (this.state === 'win' || this.state === 'gameover') return null;
+    if (this.cutscenes.active) return null;
     return this.distanceLeft() < MUSIC.emergencyFrom ? 'emergency' : 'battle';
   }
 
@@ -76,7 +83,11 @@ export class Game {
       return;
     }
     this.explosions.update(dt);             // also after the end, so that the last one can finish
-    if (this.state !== 'playing') return;   // game over or win: nothing else moves any more
+    if (this.cutscenes.active) {            // the run is over: only the film moves now
+      this.cutscenes.update(dt);
+      if (this.cutscenes.finished) this.endCutscene();
+      return;
+    }
 
     this.ship.update(dt);
     this.planet.update(dt, this.charge);
@@ -96,7 +107,7 @@ export class Game {
     if (this.invulnerableTime === 0) this.checkShipHit();
     this.ship.blink(this.invulnerableTime);
 
-    if (this.state === 'playing' && this.distanceLeft() === 0) this.state = 'win';
+    if (this.state === 'playing' && this.distanceLeft() === 0) this.end('victory');
   }
 
   // Metres left to the sphere around the planet in which the run is won (G2).
@@ -158,6 +169,11 @@ export class Game {
     this.lives -= 1;
     this.invulnerableTime = GAME.invulnerableSeconds;
     sound.shipHit();
-    if (this.lives === 0) this.state = 'gameover';
+    if (this.lives === 0) this.end('defeat');
+  }
+
+  end(film) {
+    this.state = film;
+    this.cutscenes.play(film, this.charge);
   }
 }

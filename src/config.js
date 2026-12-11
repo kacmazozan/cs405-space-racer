@@ -169,3 +169,26 @@ export const SUPERLASER = {
   sparkSeconds: 1.6,
   sparkSize: 3,
 };
+
+// ---- the cutscenes at the end of a run (see cutscenes.js)
+export const CUTSCENE = {
+  seconds: 10.5,      // then the result screen appears
+  hideAfter: 0.25,    // seconds after the start of the explosion: the flash is now larger than the planet
+  fireAt: 4.4,        // defeat: the superlaser fires ...
+  hitAt: 5.9,         // ... and its beam arrives at Alderaan
+  beamWidth: 14,      // metres
+};
+
+export const ALDERAAN = {
+  radius: 350,
+  distance: 3600,     // from the middle of the superlaser
+};
+
+export const BIG_EXPLOSION = {
+  chunks: 220,
+  embers: 350,
+  flashGrow: 0.35,    // seconds
+  flashFade: 2.2,
+  ringSpeed: 1.6,     // planet radii per second
+  ringSeconds: 4.5,
+};

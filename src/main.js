@@ -10,6 +10,7 @@ import { followCamera, makeSky } from './sky.js';
 import { TieFighters } from './tieFighters.js';
 import { Laser } from './laser.js';
 import { Explosions } from './explosions.js';
+import { Cutscenes } from './cutscenes.js';
 import { Game } from './game.js';
 import { onPress } from './input.js';
 import { CameraRig } from './cameraRig.js';
@@ -71,9 +72,16 @@ scene.add(battle.group);
 
 scene.add(makeDust(4000));
 
-const game = new Game(ship, squad, planet, destroyers, battle, asteroids, ties, laser, explosions);
+const cutscenes = new Cutscenes(camera, ship, planet, explosions, [asteroids.mesh, ties.group, ties.fire.group, laser.group, squad.group]);
+scene.add(cutscenes.group);
+
+const game = new Game(ship, squad, planet, destroyers, battle, asteroids, ties, laser, explosions, cutscenes);
 const rig = new CameraRig(camera, ship);
-onPress('Enter', () => (game.state === 'intro' ? skipIntro() : game.start()));
+onPress('Enter', () => {
+  if (game.state === 'intro') skipIntro();
+  else if (cutscenes.active) game.endCutscene();
+  else game.start();
+});
 onPress('KeyC', () => { if (game.state === 'playing') rig.switchView(); });
 const god = new GodMode(camera, game);
 onPress('KeyG', () => god.toggle());
@@ -119,8 +127,8 @@ renderer.setAnimationLoop(() => {
   if (!game.clockStopped) playMusic(game.music);
 
   if (god.active) god.update(dt);
-  else rig.update(game.clockStopped ? 0 : dt);  // after the ship, so that it uses the new position
-  ship.aimMark.visible = !god.active;
+  else if (!cutscenes.active) rig.update(game.clockStopped ? 0 : dt);  // after the ship, so that it uses the new position
+  ship.aimMark.visible = !god.active && !cutscenes.active;
   if (rig.introFinished) game.endIntro();
 
   followCamera(sky, camera);
@@ -130,4 +138,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // For debugging in the browser console only.
-if (import.meta.env.DEV) window.debug = { game, rig, god, pipeline, ship, squad, planet, destroyers, battle, sky, asteroids, ties, laser, explosions, camera, scene, renderer };
+if (import.meta.env.DEV) window.debug = { game, rig, god, pipeline, ship, squad, planet, destroyers, battle, sky, asteroids, ties, laser, explosions, cutscenes, camera, scene, renderer };

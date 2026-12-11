@@ -29,11 +29,13 @@ const SCREENS = {
     ${CONTROLS}<p class="go">press Enter to start</p>`,
   intro: () => '',
   playing: () => '',
+  victory: () => '',
+  defeat: () => '',
   god: () => '',
   returning: () => '',
   paused: () => `<h1>PAUSED</h1>${CONTROLS}<p class="go">press P to continue</p>`,
-  gameover: (game) => `<h1>GAME OVER</h1><p>Nobody can stop the Death Star now.</p>${result(game)}<p class="go">press R to restart</p>`,
-  win: (game) => `<h1>YOU STOPPED THE DEATH STAR</h1>${result(game)}<p class="go">press R to play again</p>`,
+  gameover: (game) => `<h1>GAME OVER</h1><p>Alderaan is gone. Nobody stopped the Death Star.</p>${result(game)}<p class="go">press R to restart</p>`,
+  win: (game) => `<h1>YOU DESTROYED THE DEATH STAR</h1>${result(game)}<p class="go">press R to play again</p>`,
 };
 
 const GOD_HELP = ['', 'GOD MODE, the game is paused', 'drag   look around', 'WASD   fly', 'Q / E  down / up', 'Shift  faster', 'G      back to the game'];
@@ -51,13 +53,16 @@ let shownState = null;
 
 export function updateUI(game) {
   const hearts = '♥'.repeat(game.lives) + '♡'.repeat(GAME.lives - game.lives);
-  hud.textContent = [
+  const numbers = [
     `lives    ${hearts}`,
     `score    ${game.score}`,
     `TIEs     ${game.tiesShot}`,
     `distance ${game.distanceLeft().toFixed(0)} m`,
     `charge   ${(100 * game.charge).toFixed(0)} % (Death Star)`,
     `speed    ${game.ship.speed.toFixed(0)} / ${SHIP.maxSpeed} m/s`,
+  ];
+  hud.textContent = [
+    ...(game.cutscenes.active ? [] : numbers),              // a film without numbers
     ...(game.state === 'god' ? GOD_HELP : []),
   ].join('\n');
 

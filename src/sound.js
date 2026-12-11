@@ -54,6 +54,8 @@ export const laser = (offset) => play('laser', { volume: 0.45, pitch: vary(), of
 export const enemyLaser = (offset) => play('tieLaser', { volume: 1, pitch: vary(), offset });
 export const explosion = (offset) => play('explosion', { volume: 1, pitch: vary(), offset });
 export const shipHit = () => play('explosion', { volume: 1.3, pitch: 0.75 });      // slower = deeper
+export const planetExplosion = () => play('explosion', { volume: 1.6, pitch: 0.45 });
+export const superlaser = () => play('tieLaser', { volume: 1.6, pitch: 0.3 });
 export const tieFlyby = (offset) => play('tieFlyby', { volume: 1.2, offset });
 
 // A little faster or slower each time, so that the same sound does not get boring.
