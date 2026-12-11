@@ -17,17 +17,20 @@ const CONTROLS = `
     <tr><td>R</td><td>restart</td></tr>
   </table>`;
 
+const result = (game) => `<p>score ${game.score}<br>TIE fighters shot down: ${game.tiesShot}</p>`;
+
 const SCREENS = {
   start: () => `<h1>SPACE RACER</h1>
-    <p>Reach the Death Star. Shoot the asteroids or dodge them.<br>You have ${GAME.lives} lives.</p>
+    <p>Reach the Death Star. Shoot the asteroids or dodge them.<br>
+    Watch out for TIE fighters: they try to crash into you.<br>You have ${GAME.lives} lives.</p>
     ${CONTROLS}<p class="go">press Enter to start</p>`,
   intro: () => '',
   playing: () => '',
   god: () => '',
   returning: () => '',
   paused: () => `<h1>PAUSED</h1>${CONTROLS}<p class="go">press P to continue</p>`,
-  gameover: (game) => `<h1>GAME OVER</h1><p>score ${game.score}</p><p class="go">press R to restart</p>`,
-  win: (game) => `<h1>YOU REACHED THE DEATH STAR</h1><p>score ${game.score}</p><p class="go">press R to play again</p>`,
+  gameover: (game) => `<h1>GAME OVER</h1>${result(game)}<p class="go">press R to restart</p>`,
+  win: (game) => `<h1>YOU REACHED THE DEATH STAR</h1>${result(game)}<p class="go">press R to play again</p>`,
 };
 
 const GOD_HELP = ['', 'GOD MODE, the game is paused', 'drag   look around', 'WASD   fly', 'Q / E  down / up', 'Shift  faster', 'G      back to the game'];
@@ -39,6 +42,7 @@ export function updateUI(game) {
   hud.textContent = [
     `lives    ${hearts}`,
     `score    ${game.score}`,
+    `TIEs     ${game.tiesShot}`,
     `distance ${game.distanceLeft().toFixed(0)} m`,
     `speed    ${game.ship.speed.toFixed(0)} / ${SHIP.maxSpeed} m/s`,
     ...(game.state === 'god' ? GOD_HELP : []),

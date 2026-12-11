@@ -17,6 +17,7 @@ npm run dev
 | `public/textures/rock_color.jpg`, `rock_normal.jpg`, `rock_roughness.jpg` | [Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry), Poly Haven | Dimitrios Savva, Rico Cilliers | CC0 | scaled from 2048 to 1024 pixels |
 | Ship and droid textures | drawn in code, `src/shipTextures.js` | own work | | |
 | Star Destroyer model and textures | built in code, `src/destroyers.js`, `src/destroyerTextures.js` | own work | | |
+| TIE fighter model and textures | built in code, `src/tieFighters.js`, `src/tieTextures.js` | own work | | |
 | Death Star texture | drawn in code, `src/planetTextures.js` | own work | | |
 
 The ship, the droid, the Star Destroyers and the target planet (a Death Star) are inspired by Star Wars; the models and pictures are made for this project.

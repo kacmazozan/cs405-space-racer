@@ -21,8 +21,8 @@ export class Laser {
     this.cooldown = 0;
   }
 
-  // Moves the bolts and returns the asteroids they hit in this frame.
-  update(dt, ship, asteroids) {
+  // Moves the bolts and returns the targets (asteroids, TIE fighters) they hit in this frame.
+  update(dt, ship, targets) {
     this.cooldown = Math.max(0, this.cooldown - dt);
     if ((isDown('Space') || isDown('MouseLeft')) && this.cooldown === 0) {
       this.fire(ship);
@@ -35,7 +35,7 @@ export class Laser {
       bolt.mesh.position.addScaledVector(bolt.direction, LASER.speed * dt);
       bolt.flown += LASER.speed * dt;
 
-      const target = this.findTarget(start, bolt.mesh.position, asteroids, hits);
+      const target = this.findTarget(start, bolt.mesh.position, targets, hits);
       if (target) hits.push(target);
       if (target || bolt.flown > LASER.range) {
         bolt.finished = true;
@@ -61,13 +61,13 @@ export class Laser {
     this.bolts.push({ mesh, direction, flown: 0, finished: false });
   }
 
-  // The asteroid on the path from start to end; if there are several, the one nearest to start.
-  findTarget(start, end, asteroids, alreadyHit) {
+  // The target on the path from start to end; if there are several, the one nearest to start.
+  findTarget(start, end, targets, alreadyHit) {
     let nearest = null;
-    for (const asteroid of asteroids) {
-      if (!asteroid.alive || alreadyHit.includes(asteroid)) continue;
-      if (!segmentHitsSphere(start, end, asteroid.position, asteroid.radius + LASER.radius)) continue;
-      if (!nearest || start.distanceTo(asteroid.position) < start.distanceTo(nearest.position)) nearest = asteroid;
+    for (const target of targets) {
+      if (!target.alive || alreadyHit.includes(target)) continue;
+      if (!segmentHitsSphere(start, end, target.position, target.radius + LASER.radius)) continue;
+      if (!nearest || start.distanceTo(target.position) < start.distanceTo(nearest.position)) nearest = target;
     }
     return nearest;
   }

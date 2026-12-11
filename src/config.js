@@ -94,3 +94,16 @@ export const EFFECTS = {
   glowRadius: 0.15,       // 0 ... 1: how far the light spreads
   glowThreshold: 1,       // only pixels brighter than this glow
 };
+
+export const TIE = {
+  radius: 3.6,
+  speed: 40,              // m/s towards the player
+  sideSpeed: 16,          // slower than the ship (steerSpeed), so you can outrun its turns
+  curveSeconds: 0.6,      // length of one Bezier curve = how often it looks where the ship is
+  leadSeconds: 0.7,       // aims where the ship will be after this time
+  lockSeconds: 1.4,       // in the last seconds before the crash it only flies straight on
+  startDistance: 600,     // appears this far ahead
+  firstAfter: 5,          // seconds
+  every: 6,
+  maxAtOnce: 3,
+};

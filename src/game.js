@@ -10,11 +10,12 @@ import { spheresTouch } from './collision.js';
 //   R: a new run, from every state except start
 //   G: God mode, from every state except start (see godMode.js)
 export class Game {
-  constructor(ship, planet, destroyers, asteroids, laser, explosions) {
+  constructor(ship, planet, destroyers, asteroids, ties, laser, explosions) {
     this.ship = ship;
     this.planet = planet;
     this.destroyers = destroyers;
     this.asteroids = asteroids;
+    this.ties = ties;
     this.laser = laser;
     this.explosions = explosions;
     this.newRun();
@@ -39,12 +40,14 @@ export class Game {
     this.state = 'playing';
     this.lives = GAME.lives;
     this.score = 0;                     // asteroids destroyed by the laser (G6)
+    this.tiesShot = 0;                  // counted apart: the score is asteroids only
     this.invulnerableTime = 0;          // seconds of protection left
     mouse.active = false;
     this.ship.reset();
     this.planet.reset();
     this.destroyers.reset();
     this.asteroids.reset();
+    this.ties.reset();
     this.laser.reset();
     this.explosions.reset();
   }
@@ -65,10 +68,12 @@ export class Game {
     this.planet.update(dt);
     this.destroyers.update(dt);
     this.asteroids.update(dt);
+    this.ties.update(dt, this.ship, this.distanceLeft());
 
-    for (const asteroid of this.laser.update(dt, this.ship, this.asteroids.list)) {
-      this.destroy(asteroid);
-      this.score += 1;
+    for (const target of this.laser.update(dt, this.ship, this.dangers())) {
+      if (this.ties.list.includes(target)) this.tiesShot += 1;
+      else this.score += 1;
+      this.destroy(target);
     }
 
     this.invulnerableTime = Math.max(0, this.invulnerableTime - dt);
@@ -84,17 +89,21 @@ export class Game {
     return Math.max(0, toCenter - PLANET.winFactor * PLANET.radius);
   }
 
-  destroy(asteroid) {
-    this.asteroids.destroy(asteroid);
-    this.explosions.add(asteroid.position, asteroid.radius);
+  // Everything that can be shot and that can hit the ship.
+  dangers() { return [...this.asteroids.list, ...this.ties.list]; }
+
+  destroy(target) {
+    const owner = this.ties.list.includes(target) ? this.ties : this.asteroids;
+    owner.destroy(target);
+    this.explosions.add(target.position, target.radius);
   }
 
   checkShipHit() {
-    for (const asteroid of this.asteroids.list) {
-      if (!asteroid.alive) continue;
-      if (!spheresTouch(this.ship.root.position, SHIP.radius, asteroid.position, asteroid.radius)) continue;
+    for (const danger of this.dangers()) {
+      if (!danger.alive) continue;
+      if (!spheresTouch(this.ship.root.position, SHIP.radius, danger.position, danger.radius)) continue;
 
-      this.destroy(asteroid);
+      this.destroy(danger);
       this.lives -= 1;
       this.invulnerableTime = GAME.invulnerableSeconds;
       if (this.lives === 0) this.state = 'gameover';
