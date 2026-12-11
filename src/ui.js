@@ -1,4 +1,4 @@
-import { GAME, SHIP } from './config.js';
+import { GAME, MUSIC, SHIP } from './config.js';
 import { mouse } from './input.js';
 
 // The HUD (always visible) and the screen for each game state, as normal HTML on top of the canvas.
@@ -23,7 +23,8 @@ const result = (game) => `<p>score ${game.score}<br>TIE fighters shot down: ${ga
 
 const SCREENS = {
   start: () => `<h1>SPACE RACER</h1>
-    <p>Reach the Death Star. Shoot the asteroids or dodge them.<br>
+    <p>The Death Star is charging its superlaser. Reach it and stop it!<br>
+    Shoot the asteroids or dodge them.<br>
     Watch out for TIE fighters: they shoot and try to crash into you.<br>You have ${GAME.lives} lives.</p>
     ${CONTROLS}<p class="go">press Enter to start</p>`,
   intro: () => '',
@@ -31,11 +32,20 @@ const SCREENS = {
   god: () => '',
   returning: () => '',
   paused: () => `<h1>PAUSED</h1>${CONTROLS}<p class="go">press P to continue</p>`,
-  gameover: (game) => `<h1>GAME OVER</h1>${result(game)}<p class="go">press R to restart</p>`,
-  win: (game) => `<h1>YOU REACHED THE DEATH STAR</h1>${result(game)}<p class="go">press R to play again</p>`,
+  gameover: (game) => `<h1>GAME OVER</h1><p>Nobody can stop the Death Star now.</p>${result(game)}<p class="go">press R to restart</p>`,
+  win: (game) => `<h1>YOU STOPPED THE DEATH STAR</h1>${result(game)}<p class="go">press R to play again</p>`,
 };
 
 const GOD_HELP = ['', 'GOD MODE, the game is paused', 'drag   look around', 'WASD   fly', 'Q / E  down / up', 'Shift  faster', 'G      back to the game'];
+
+// A short message in the upper part of the screen, or '' for none.
+function currentMessage(game) {
+  const { secondsAlone } = game.squad;
+  const distance = game.distanceLeft();
+  if (secondsAlone > 1 && secondsAlone < 5) return 'THE SQUAD IS GONE. YOU ARE THE LAST X-WING.';
+  if (distance < MUSIC.emergencyFrom && distance > MUSIC.emergencyFrom - 200) return 'THE SUPERLASER IS ALMOST READY. HURRY!';
+  return '';
+}
 
 let shownState = null;
 
@@ -46,12 +56,12 @@ export function updateUI(game) {
     `score    ${game.score}`,
     `TIEs     ${game.tiesShot}`,
     `distance ${game.distanceLeft().toFixed(0)} m`,
+    `charge   ${(100 * game.charge).toFixed(0)} % (Death Star)`,
     `speed    ${game.ship.speed.toFixed(0)} / ${SHIP.maxSpeed} m/s`,
     ...(game.state === 'god' ? GOD_HELP : []),
   ].join('\n');
 
-  const alone = game.squad.secondsAlone;
-  message.hidden = !(game.state === 'playing' && alone > 1 && alone < 5);
+  message.textContent = game.state === 'playing' ? currentMessage(game) : '';
 
   pointer.hidden = game.state !== 'playing' || !mouse.active;
   pointer.style.left = `${(mouse.x + 1) * 50}%`;

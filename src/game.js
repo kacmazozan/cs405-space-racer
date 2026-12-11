@@ -79,7 +79,7 @@ export class Game {
     if (this.state !== 'playing') return;   // game over or win: nothing else moves any more
 
     this.ship.update(dt);
-    this.planet.update(dt);
+    this.planet.update(dt, this.charge);
     this.destroyers.update(dt);
     this.asteroids.update(dt);
     this.squad.update(dt, this.ship, this.asteroids.list, this.dangers());
@@ -103,6 +103,12 @@ export class Game {
   distanceLeft() {
     const toCenter = this.ship.root.position.distanceTo(this.planet.position);
     return Math.max(0, toCenter - PLANET.winFactor * PLANET.radius);
+  }
+
+  // How full the weapon of the Death Star is: 0 at the start, 1 on arrival.
+  get charge() {
+    const wholeWay = PLANET.distance - PLANET.winFactor * PLANET.radius;
+    return Math.max(0, 1 - this.distanceLeft() / wholeWay);
   }
 
   // Everything that can be shot and that can hit the ship.

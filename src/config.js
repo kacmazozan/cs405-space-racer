@@ -155,3 +155,17 @@ export const BATTLE = {
   flashSize: 9,       // metres
   maxInstances: 300,
 };
+
+// The Death Star collects energy (see superlaser.js). Lengths in metres.
+export const SUPERLASER = {
+  beams: 8,
+  beamsReady: 0.7,    // charge at which all beams have reached the middle
+  beamWidth: 4,
+  focus: 1.12,        // where the beams meet: this many planet radii from the centre of the planet
+  coreMin: 5,         // radius of the ball of energy at charge 0 and 1
+  coreMax: 34,
+  sparks: 40,
+  sparkDistance: 170,
+  sparkSeconds: 1.6,
+  sparkSize: 3,
+};

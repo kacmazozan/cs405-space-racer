@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { abs, asin, atan, dFdx, dFdy, float, fract, positionGeometry, select, texture, vec2 } from 'three/tsl';
 import { PLANET } from './config.js';
 import { drawDeathStar } from './planetTextures.js';
+import { Superlaser } from './superlaser.js';
 import { colorTexture } from './textures.js';
 
 // ---- spherical mapping in TSL (T2), adapted from sphUV and wrapped in the Week 9 race game.
@@ -44,11 +45,20 @@ export class Planet {
     this.mesh = new THREE.Mesh(makeGeometry(), material);
     this.mesh.position.set(0, 0, -PLANET.distance);
     this.position = this.mesh.position;
+    this.superlaser = new Superlaser();
+    this.mesh.add(this.superlaser.group);
     this.reset();
   }
 
-  reset() { this.mesh.rotation.y = PLANET.startAngle; }
-  update(dt) { this.mesh.rotation.y += PLANET.spin * dt; }
+  reset() {
+    this.mesh.rotation.y = PLANET.startAngle;
+    this.superlaser.reset();
+  }
+
+  update(dt, charge) {
+    this.mesh.rotation.y += PLANET.spin * dt;
+    this.superlaser.update(dt, charge);
+  }
 }
 
 function wrapAround(map) {

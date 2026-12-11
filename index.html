@@ -8,7 +8,7 @@
   <style>
     html, body { user-select: none; margin: 0; height: 100%; overflow: hidden; background: #000; }
     canvas { display: block; }
-    #hud { position: fixed; z-index: 1; left: 16px; top: 12px; color: #dfe8ff; font: 16px/1.5 Menlo, Consolas, monospace; white-space: pre; }
+    #hud { text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; position: fixed; z-index: 1; left: 16px; top: 12px; color: #dfe8ff; font: 16px/1.5 Menlo, Consolas, monospace; white-space: pre; }
     #pointer { position: fixed; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ffd05c; pointer-events: none; }
     #message { position: fixed; top: 18%; width: 100%; text-align: center; color: #ffb35c; font: bold 22px Menlo, Consolas, monospace; letter-spacing: 2px; }
     #screen { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center;
@@ -22,7 +22,7 @@
 </head>
 <body>
   <div id="hud"></div>
-  <div id="message" hidden>THE SQUAD IS GONE. YOU ARE THE LAST X-WING.</div>
+  <div id="message"></div>
   <div id="pointer" hidden></div>
   <div id="screen" hidden></div>
   <script type="module" src="/src/main.js"></script>
