@@ -11,11 +11,12 @@ import * as sound from './sound.js';
 //   R: a new run, from every state except start
 //   G: God mode, from every state except start (see godMode.js)
 export class Game {
-  constructor(ship, squad, planet, destroyers, asteroids, ties, laser, explosions) {
+  constructor(ship, squad, planet, destroyers, battle, asteroids, ties, laser, explosions) {
     this.ship = ship;
     this.squad = squad;
     this.planet = planet;
     this.destroyers = destroyers;
+    this.battle = battle;
     this.asteroids = asteroids;
     this.ties = ties;
     this.laser = laser;
@@ -49,6 +50,7 @@ export class Game {
     this.squad.reset();
     this.planet.reset();
     this.destroyers.reset();
+    this.battle.reset();
     this.asteroids.reset();
     this.ties.reset();
     this.squad.victims.forEach((victim, i) => this.ties.add(this.ship, victim.ship, 4 * i));   // one after the other
@@ -67,6 +69,7 @@ export class Game {
 
   update(dt) {
     if (this.clockStopped) return;
+    this.battle.update(dt);                 // only decoration: it goes on during the intro and after the end
     if (this.state === 'intro') {           // the camera flies in: the wings open, but nobody moves yet
       this.ship.idle(dt);
       this.squad.idle(dt);

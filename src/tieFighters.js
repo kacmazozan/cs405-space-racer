@@ -13,7 +13,7 @@ import { makeTieMaterials } from './tieTextures.js';
 export class TieFighters {
   constructor() {
     this.group = new THREE.Group();
-    this.model = makeModel();
+    this.model = makeTie();
     this.fire = new EnemyFire();
     this.list = [];                     // { alive, position, radius, ... }, like the asteroids
   }
@@ -126,7 +126,7 @@ export class TieFighters {
 
 // The model: a round cabin, two arms and two hexagonal wings. It looks along +z,
 // because lookAt turns the +z side of an object towards the target.
-function makeModel() {
+export function makeTie() {
   const { panel, ball } = makeTieMaterials();
   const metal = new THREE.MeshStandardNodeMaterial({ color: 0x8d949d, roughness: 0.6, metalness: 0.4 });
   const green = new THREE.MeshBasicNodeMaterial({ color: glowing(0x39ff5a, 4) });

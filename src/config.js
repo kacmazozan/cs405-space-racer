@@ -131,7 +131,27 @@ export const SQUAD_FIRE = {
 };
 
 export const MUSIC = {
-  volume: { battle: 0.5, emergency: 0.4 },   // the first recording is quieter, so it gets more
+  volume: { battle: 0.9, emergency: 0.7 },   // the first recording is quieter, so it gets more
   emergencyFrom: 2000, // metres left to the Death Star when the alarm begins
   fadeSeconds: 2.5,    // one piece fades into the other
+};
+
+// The battle around the Star Destroyers: decoration only (see battle.js).
+export const BATTLE = {
+  orbits: [           // ellipses around a destroyer, in units of its model (1 unit = 5 m)
+    { x: 26, z: 62, y: 30, tilt: 5, direction: 1 },     // above it
+    { x: 24, z: 48, y: -15, tilt: 3, direction: -1 },   // below it, the other way round
+  ],
+  turnSpeed: 0.3,     // radians per second: one round takes 21 s
+  tieBehind: 0.3,     // the TIE fighter follows this angle behind the X-wing
+  fighterScale: 2,    // larger than the real ones, or you would hardly see them from the corridor
+  bank: 0.5,          // radians
+  boltSpeed: 380,     // m/s
+  range: 650,         // metres
+  bigBolt: [2, 2, 26],     // width, height, length in metres: the guns of the destroyer
+  smallBolt: [1, 1, 12],   // the fighters
+  keepOut: 100,       // no shot comes closer to the middle of the route than this
+  flashSeconds: 0.4,
+  flashSize: 9,       // metres
+  maxInstances: 300,
 };

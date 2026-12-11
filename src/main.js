@@ -5,6 +5,7 @@ import { Squad } from './squad.js';
 import { AsteroidField } from './asteroids.js';
 import { Planet } from './planet.js';
 import { Destroyers } from './destroyers.js';
+import { Battle } from './battle.js';
 import { followCamera, makeSky } from './sky.js';
 import { TieFighters } from './tieFighters.js';
 import { Laser } from './laser.js';
@@ -65,10 +66,12 @@ scene.add(planet.mesh);
 
 const destroyers = new Destroyers();
 scene.add(destroyers.group);
+const battle = new Battle(destroyers);
+scene.add(battle.group);
 
 scene.add(makeDust(4000));
 
-const game = new Game(ship, squad, planet, destroyers, asteroids, ties, laser, explosions);
+const game = new Game(ship, squad, planet, destroyers, battle, asteroids, ties, laser, explosions);
 const rig = new CameraRig(camera, ship);
 onPress('Enter', () => (game.state === 'intro' ? skipIntro() : game.start()));
 onPress('KeyC', () => { if (game.state === 'playing') rig.switchView(); });
@@ -127,4 +130,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // For debugging in the browser console only.
-if (import.meta.env.DEV) window.debug = { game, rig, god, pipeline, ship, squad, planet, destroyers, sky, asteroids, ties, laser, explosions, camera, scene, renderer };
+if (import.meta.env.DEV) window.debug = { game, rig, god, pipeline, ship, squad, planet, destroyers, battle, sky, asteroids, ties, laser, explosions, camera, scene, renderer };
