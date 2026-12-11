@@ -28,11 +28,12 @@ export class TieFighters {
   update(dt, ship, distanceLeft) {
     this.wait -= dt;
     if (this.wait <= 0 && this.list.length < TIE.maxAtOnce && distanceLeft > TIE.startDistance) {
-      this.add(ship);
+      this.add(ship, ship);
       this.wait = TIE.every;
     }
     for (const tie of this.list) {
-      if (tie.move.finished) tie.move = this.nextCurve(tie, ship);
+      if (!tie.target.root.visible) tie.target = ship;         // its victim is dead: now the player
+      if (tie.move.finished) tie.move = this.nextCurve(tie, tie.target);
       tie.move.advance(dt);
       tie.position.copy(tie.move.position());
       tie.velocity.copy(tie.move.velocity());
@@ -48,9 +49,10 @@ export class TieFighters {
   act(tie, ship, dt) {
     const offset = tie.position.clone().sub(ship.root.position);
     const distance = -offset.z;                 // metres ahead of the ship
+    const toTarget = tie.target.root.position.z - tie.position.z;
     tie.reload = Math.max(0, tie.reload - dt);
-    if (tie.reload === 0 && distance < TIE.shootFrom && distance > TIE.shootUntil) {
-      this.fire.shoot(tie.position, ship);
+    if (tie.reload === 0 && toTarget < TIE.shootFrom && toTarget > TIE.shootUntil) {
+      this.fire.shoot(tie.position, tie.target, tie.target === ship ? TIE.aimError : 0.5);
       sound.enemyLaser(offset);
       tie.reload = TIE.shootEvery;
     }
@@ -67,14 +69,15 @@ export class TieFighters {
     this.group.remove(tie.mesh);
   }
 
-  // A new one, far ahead at a random place of the corridor.
-  add(ship) {
+  // A new one, far ahead. It comes from a random place of the corridor, or straight at a ship of the squad.
+  add(ship, target, holdFire = 0) {
     const mesh = this.model.clone();    // geometry and materials are shared
     const tie = {
       mesh,
+      target,                           // the ship it attacks
       alive: true,
       radius: TIE.radius,
-      reload: 0,                        // seconds until it may shoot again
+      reload: holdFire,                 // seconds until it may shoot again
       screamed: false,
       position: mesh.position,          // the same vector: moving the one moves the other
       velocity: new THREE.Vector3(0, 0, TIE.speed),
@@ -84,7 +87,11 @@ export class TieFighters {
       (Math.random() * 2 - 1) * SHIP.limitY,
       ship.root.position.z - TIE.startDistance,
     );
-    tie.move = this.nextCurve(tie, ship);
+    if (target !== ship) {
+      tie.position.x = target.root.position.x + 6 * (Math.random() - 0.5);
+      tie.position.y = target.root.position.y + 6 * (Math.random() - 0.5);
+    }
+    tie.move = this.nextCurve(tie, target);
     this.turn(tie);
     this.group.add(mesh);
     this.list.push(tie);

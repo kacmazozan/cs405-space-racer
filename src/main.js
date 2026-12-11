@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { PLANET } from './config.js';
 import { Ship } from './ship.js';
+import { Squad } from './squad.js';
 import { AsteroidField } from './asteroids.js';
 import { Planet } from './planet.js';
 import { Destroyers } from './destroyers.js';
@@ -46,6 +47,8 @@ scene.add(sky);
 const ship = new Ship();
 reflectSky(ship.root, sky);
 scene.add(ship.root);
+const squad = new Squad();              // uses the same materials, so it reflects the sky too
+scene.add(squad.group);
 
 const asteroids = await AsteroidField.load();
 scene.add(asteroids.mesh);
@@ -65,7 +68,7 @@ scene.add(destroyers.group);
 
 scene.add(makeDust(4000));
 
-const game = new Game(ship, planet, destroyers, asteroids, ties, laser, explosions);
+const game = new Game(ship, squad, planet, destroyers, asteroids, ties, laser, explosions);
 const rig = new CameraRig(camera, ship);
 onPress('Enter', () => (game.state === 'intro' ? skipIntro() : game.start()));
 onPress('KeyC', () => { if (game.state === 'playing') rig.switchView(); });
@@ -123,4 +126,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // For debugging in the browser console only.
-if (import.meta.env.DEV) window.debug = { game, rig, god, pipeline, ship, planet, destroyers, sky, asteroids, ties, laser, explosions, camera, scene, renderer };
+if (import.meta.env.DEV) window.debug = { game, rig, god, pipeline, ship, squad, planet, destroyers, sky, asteroids, ties, laser, explosions, camera, scene, renderer };

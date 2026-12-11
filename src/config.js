@@ -103,7 +103,7 @@ export const TIE = {
   leadSeconds: 0.7,       // aims where the ship will be after this time
   lockSeconds: 1.4,       // in the last seconds before the crash it only flies straight on
   startDistance: 600,     // appears this far ahead
-  firstAfter: 5,          // seconds
+  firstAfter: 14,         // seconds; before that, two of them hunt the squad (see SQUAD)
   every: 8,
   maxAtOnce: 3,
   boltSpeed: 170,         // m/s: slow enough to see the green bolts coming
@@ -111,5 +111,13 @@ export const TIE = {
   shootFrom: 400,         // shoots when it is nearer than this ...
   shootUntil: 110,        // ... but not from very near: there you only have to dodge the fighter itself
   aimError: 3,            // metres
-  howlSeconds: 1,         // the howl starts this long before it passes: it is loudest after 1 second
+  howlSeconds: 2,         // the howl starts this long before the fighter reaches the ship
 };
+
+// The other X-wings at the start. position: relative to the player. fate: how they will die.
+export const SQUAD = [
+  { position: [13, -3, -24], fate: 'rock' },
+  { position: [-14, 7, -36], fate: 'shot' },
+  { position: [21, 8, -48], fate: 'shot' },
+  { position: [-25, -5, -58], fate: 'rock' },
+];

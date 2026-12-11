@@ -11,8 +11,9 @@ import * as sound from './sound.js';
 //   R: a new run, from every state except start
 //   G: God mode, from every state except start (see godMode.js)
 export class Game {
-  constructor(ship, planet, destroyers, asteroids, ties, laser, explosions) {
+  constructor(ship, squad, planet, destroyers, asteroids, ties, laser, explosions) {
     this.ship = ship;
+    this.squad = squad;
     this.planet = planet;
     this.destroyers = destroyers;
     this.asteroids = asteroids;
@@ -45,10 +46,12 @@ export class Game {
     this.invulnerableTime = 0;          // seconds of protection left
     mouse.active = false;
     this.ship.reset();
+    this.squad.reset();
     this.planet.reset();
     this.destroyers.reset();
     this.asteroids.reset();
     this.ties.reset();
+    this.squad.victims.forEach((victim, i) => this.ties.add(this.ship, victim.ship, 4 * i));   // one after the other
     this.laser.reset();
     this.explosions.reset();
   }
@@ -60,6 +63,7 @@ export class Game {
     if (this.clockStopped) return;
     if (this.state === 'intro') {           // the camera flies in: the wings open, but nobody moves yet
       this.ship.idle(dt);
+      this.squad.idle(dt);
       return;
     }
     this.explosions.update(dt);             // also after the end, so that the last one can finish
@@ -69,7 +73,9 @@ export class Game {
     this.planet.update(dt);
     this.destroyers.update(dt);
     this.asteroids.update(dt);
+    this.squad.update(dt, this.ship, this.asteroids.list);
     this.ties.update(dt, this.ship, this.distanceLeft());
+    this.checkSquadHit();
 
     for (const target of this.laser.update(dt, this.ship, this.dangers())) {
       if (this.ties.list.includes(target)) this.tiesShot += 1;
@@ -98,6 +104,22 @@ export class Game {
     owner.destroy(target);
     this.explosions.add(target.position, target.radius);
     sound.explosion(target.position.clone().sub(this.ship.root.position));
+  }
+
+  // The same tests for the other X-wings. They have one life only.
+  checkSquadHit() {
+    for (const pilot of this.squad.alive) {
+      const { position } = pilot.ship.root;
+      const danger = this.dangers().find((d) => d.alive && spheresTouch(position, SHIP.radius, d.position, d.radius));
+      const bolt = this.ties.fire.findHit(pilot.ship);
+      if (!danger && !bolt) continue;
+
+      if (danger) this.destroy(danger);
+      if (bolt) this.ties.fire.remove(bolt);
+      this.squad.lose(pilot);
+      this.explosions.add(position, 4);
+      sound.explosion(position.clone().sub(this.ship.root.position));
+    }
   }
 
   checkShipHit() {

@@ -20,12 +20,12 @@ export class EnemyFire {
 
   // Aim at the place where the ship will be if it keeps flying straight ahead, with a small random error.
   // The sideways movement of the ship is not used: who keeps moving is not hit.
-  shoot(from, ship) {
+  shoot(from, ship, error) {
     const aim = ship.root.position.clone();
     const seconds = (aim.z - from.z) / (TIE.boltSpeed + ship.speed);    // until bolt and ship meet
     aim.z -= ship.speed * seconds;
-    aim.x += (Math.random() * 2 - 1) * TIE.aimError;
-    aim.y += (Math.random() * 2 - 1) * TIE.aimError;
+    aim.x += (Math.random() * 2 - 1) * error;
+    aim.y += (Math.random() * 2 - 1) * error;
 
     const direction = aim.sub(from).normalize();
     const mesh = new THREE.Mesh(geometry, material);

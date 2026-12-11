@@ -4,6 +4,7 @@ import { mouse } from './input.js';
 // The HUD (always visible) and the screen for each game state, as normal HTML on top of the canvas.
 const hud = document.getElementById('hud');
 const screen = document.getElementById('screen');
+const message = document.getElementById('message');
 const pointer = document.getElementById('pointer');   // a small dot that replaces the mouse arrow
 
 const CONTROLS = `
@@ -48,6 +49,9 @@ export function updateUI(game) {
     `speed    ${game.ship.speed.toFixed(0)} / ${SHIP.maxSpeed} m/s`,
     ...(game.state === 'god' ? GOD_HELP : []),
   ].join('\n');
+
+  const alone = game.squad.secondsAlone;
+  message.hidden = !(game.state === 'playing' && alone > 1 && alone < 5);
 
   pointer.hidden = game.state !== 'playing' || !mouse.active;
   pointer.style.left = `${(mouse.x + 1) * 50}%`;
