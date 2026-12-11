@@ -14,6 +14,7 @@ const CONTROLS = `
     <tr><td>C</td><td>cockpit / chase camera</td></tr>
     <tr><td>G</td><td>God mode: free camera</td></tr>
     <tr><td>P</td><td>pause</td></tr>
+    <tr><td>M</td><td>sound on / off</td></tr>
     <tr><td>R</td><td>restart</td></tr>
   </table>`;
 
@@ -22,7 +23,7 @@ const result = (game) => `<p>score ${game.score}<br>TIE fighters shot down: ${ga
 const SCREENS = {
   start: () => `<h1>SPACE RACER</h1>
     <p>Reach the Death Star. Shoot the asteroids or dodge them.<br>
-    Watch out for TIE fighters: they try to crash into you.<br>You have ${GAME.lives} lives.</p>
+    Watch out for TIE fighters: they shoot and try to crash into you.<br>You have ${GAME.lives} lives.</p>
     ${CONTROLS}<p class="go">press Enter to start</p>`,
   intro: () => '',
   playing: () => '',

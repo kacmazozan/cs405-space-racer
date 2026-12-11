@@ -3,6 +3,7 @@ import { LASER } from './config.js';
 import { isDown } from './input.js';
 import { segmentHitsSphere } from './collision.js';
 import { glowing } from './effects.js';
+import * as sound from './sound.js';
 
 const geometry = new THREE.BoxGeometry(0.25, 0.25, LASER.length);
 const material = new THREE.MeshBasicNodeMaterial({ color: glowing(0xff2b2b, 5) });   // not lit: it glows by itself
@@ -59,6 +60,7 @@ export class Laser {
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), direction);   // turn the box along its path
     this.group.add(mesh);
     this.bolts.push({ mesh, direction, flown: 0, finished: false });
+    sound.laser();
   }
 
   // The target on the path from start to end; if there are several, the one nearest to start.

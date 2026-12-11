@@ -14,6 +14,7 @@ import { CameraRig } from './cameraRig.js';
 import { GodMode } from './godMode.js';
 import { makePipeline, reflectSky } from './effects.js';
 import { readSteering } from './steering.js';
+import { freeze, toggleMute } from './sound.js';
 import { updateUI } from './ui.js';
 
 // ---- renderer, scene, camera
@@ -50,7 +51,7 @@ const asteroids = await AsteroidField.load();
 scene.add(asteroids.mesh);
 
 const ties = new TieFighters();
-scene.add(ties.group);
+scene.add(ties.group, ties.fire.group);
 
 const laser = new Laser();
 const explosions = new Explosions();
@@ -70,6 +71,7 @@ onPress('Enter', () => (game.state === 'intro' ? skipIntro() : game.start()));
 onPress('KeyC', () => { if (game.state === 'playing') rig.switchView(); });
 const god = new GodMode(camera, game);
 onPress('KeyG', () => god.toggle());
+onPress('KeyM', toggleMute);
 onPress('KeyP', () => game.togglePause());
 onPress('KeyR', () => {
   if (game.state === 'start') return;
@@ -107,6 +109,7 @@ renderer.setAnimationLoop(() => {
 
   if (game.state === 'playing') ship.wanted = readSteering(ship, camera);
   game.update(dt);
+  freeze(game.clockStopped);
 
   if (god.active) god.update(dt);
   else rig.update(game.clockStopped ? 0 : dt);  // after the ship, so that it uses the new position

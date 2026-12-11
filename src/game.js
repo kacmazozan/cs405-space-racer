@@ -1,6 +1,7 @@
 import { GAME, PLANET, SHIP } from './config.js';
 import { mouse } from './input.js';
 import { spheresTouch } from './collision.js';
+import * as sound from './sound.js';
 
 // The rules of the game: lives, score, collisions, and which state the game is in.
 //
@@ -96,6 +97,7 @@ export class Game {
     const owner = this.ties.list.includes(target) ? this.ties : this.asteroids;
     owner.destroy(target);
     this.explosions.add(target.position, target.radius);
+    sound.explosion(target.position.clone().sub(this.ship.root.position));
   }
 
   checkShipHit() {
@@ -104,10 +106,21 @@ export class Game {
       if (!spheresTouch(this.ship.root.position, SHIP.radius, danger.position, danger.radius)) continue;
 
       this.destroy(danger);
-      this.lives -= 1;
-      this.invulnerableTime = GAME.invulnerableSeconds;
-      if (this.lives === 0) this.state = 'gameover';
+      this.loseLife();
       return;                           // at most one life per hit: the ship is protected now
     }
+    const bolt = this.ties.fire.findHit(this.ship);
+    if (bolt) {
+      this.explosions.add(bolt.mesh.position, 1);
+      this.ties.fire.remove(bolt);
+      this.loseLife();
+    }
+  }
+
+  loseLife() {
+    this.lives -= 1;
+    this.invulnerableTime = GAME.invulnerableSeconds;
+    sound.shipHit();
+    if (this.lives === 0) this.state = 'gameover';
   }
 }

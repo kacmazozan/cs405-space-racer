@@ -18,6 +18,7 @@ npm run dev
 | Ship and droid textures | drawn in code, `src/shipTextures.js` | own work | | |
 | Star Destroyer model and textures | built in code, `src/destroyers.js`, `src/destroyerTextures.js` | own work | | |
 | TIE fighter model and textures | built in code, `src/tieFighters.js`, `src/tieTextures.js` | own work | | |
+| Sound effects | made in code with the Web Audio API, `src/sound.js` (no sound files) | own work | | |
 | Death Star texture | drawn in code, `src/planetTextures.js` | own work | | |
 
 The ship, the droid, the Star Destroyers and the target planet (a Death Star) are inspired by Star Wars; the models and pictures are made for this project.

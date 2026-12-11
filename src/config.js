@@ -104,6 +104,12 @@ export const TIE = {
   lockSeconds: 1.4,       // in the last seconds before the crash it only flies straight on
   startDistance: 600,     // appears this far ahead
   firstAfter: 5,          // seconds
-  every: 6,
+  every: 8,
   maxAtOnce: 3,
+  boltSpeed: 170,         // m/s: slow enough to see the green bolts coming
+  shootEvery: 2.2,        // seconds between two shots of one fighter
+  shootFrom: 400,         // shoots when it is nearer than this ...
+  shootUntil: 110,        // ... but not from very near: there you only have to dodge the fighter itself
+  aimError: 3,            // metres
+  screamDistance: 110,    // the howl starts this far away
 };

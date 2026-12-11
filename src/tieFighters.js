@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { SHIP, TIE } from './config.js';
 import { BezierMove, startHandle } from './bezier.js';
+import { EnemyFire } from './enemyFire.js';
 import { glowing } from './effects.js';
+import * as sound from './sound.js';
 import { makeTieMaterials } from './tieTextures.js';
 
 // TIE fighters: they fly towards the player and try to crash into the ship.
@@ -12,11 +14,13 @@ export class TieFighters {
   constructor() {
     this.group = new THREE.Group();
     this.model = makeModel();
+    this.fire = new EnemyFire();
     this.list = [];                     // { alive, position, radius, ... }, like the asteroids
   }
 
   reset() {
     this.group.clear();
+    this.fire.reset();
     this.list = [];
     this.wait = TIE.firstAfter;         // seconds until the next one appears
   }
@@ -33,9 +37,27 @@ export class TieFighters {
       tie.position.copy(tie.move.position());
       tie.velocity.copy(tie.move.velocity());
       this.turn(tie);
+      this.act(tie, ship, dt);
       if (tie.position.z > ship.root.position.z + 40) this.remove(tie);    // it missed and is behind us
     }
     this.list = this.list.filter((tie) => tie.alive);
+    this.fire.update(dt, ship);
+  }
+
+  // Shoot now and then, and howl when it comes near.
+  act(tie, ship, dt) {
+    const offset = tie.position.clone().sub(ship.root.position);
+    const distance = -offset.z;                 // metres ahead of the ship
+    tie.reload = Math.max(0, tie.reload - dt);
+    if (tie.reload === 0 && distance < TIE.shootFrom && distance > TIE.shootUntil) {
+      this.fire.shoot(tie.position, ship);
+      sound.enemyLaser(offset);
+      tie.reload = TIE.shootEvery;
+    }
+    if (!tie.screamed && distance < TIE.screamDistance) {
+      sound.tieScream(offset);
+      tie.screamed = true;
+    }
   }
 
   destroy(tie) { this.remove(tie); }
@@ -52,6 +74,8 @@ export class TieFighters {
       mesh,
       alive: true,
       radius: TIE.radius,
+      reload: 0,                        // seconds until it may shoot again
+      screamed: false,
       position: mesh.position,          // the same vector: moving the one moves the other
       velocity: new THREE.Vector3(0, 0, TIE.speed),
     };
