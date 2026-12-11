@@ -111,5 +111,5 @@ export const TIE = {
   shootFrom: 400,         // shoots when it is nearer than this ...
   shootUntil: 110,        // ... but not from very near: there you only have to dodge the fighter itself
   aimError: 3,            // metres
-  screamDistance: 110,    // the howl starts this far away
+  howlSeconds: 1,         // the howl starts this long before it passes: it is loudest after 1 second
 };

@@ -54,8 +54,8 @@ export class TieFighters {
       sound.enemyLaser(offset);
       tie.reload = TIE.shootEvery;
     }
-    if (!tie.screamed && distance < TIE.screamDistance) {
-      sound.tieScream(offset);
+    if (!tie.screamed && distance / (TIE.speed + ship.speed) < TIE.howlSeconds) {
+      sound.tieFlyby(offset);
       tie.screamed = true;
     }
   }

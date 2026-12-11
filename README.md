@@ -18,7 +18,9 @@ npm run dev
 | Ship and droid textures | drawn in code, `src/shipTextures.js` | own work | | |
 | Star Destroyer model and textures | built in code, `src/destroyers.js`, `src/destroyerTextures.js` | own work | | |
 | TIE fighter model and textures | built in code, `src/tieFighters.js`, `src/tieTextures.js` | own work | | |
-| Sound effects | made in code with the Web Audio API, `src/sound.js` (no sound files) | own work | | |
+| `public/sounds/tie-flyby.mp3` | Freesound: [Elephant Trumpets Growls](https://freesound.org/s/527845/) by D.jones, [Passing Car (Wet road)](https://freesound.org/s/462862/) by Breviceps | see source | CC0 | slowed down, distorted and mixed; pitch falls at the end |
+| `public/sounds/laser.mp3`, `tie-laser.mp3` | Freesound: [Star Wars Energy Blaster Shots Compilation](https://freesound.org/s/703452/) by Sheyvan (a metal slinky with a contact microphone) | see source | CC0 | two single shots cut out, slowed down, bass and echo added |
+| `public/sounds/explosion.mp3` | Freesound: [big explosion](https://freesound.org/s/654171/) by lowpolygon | see source | CC0 | shortened, faded out |
 | Death Star texture | drawn in code, `src/planetTextures.js` | own work | | |
 
 The ship, the droid, the Star Destroyers and the target planet (a Death Star) are inspired by Star Wars; the models and pictures are made for this project.
