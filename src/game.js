@@ -73,7 +73,7 @@ export class Game {
     this.planet.update(dt);
     this.destroyers.update(dt);
     this.asteroids.update(dt);
-    this.squad.update(dt, this.ship, this.asteroids.list);
+    this.squad.update(dt, this.ship, this.asteroids.list, this.dangers());
     this.ties.update(dt, this.ship, this.distanceLeft());
     this.checkSquadHit();
 

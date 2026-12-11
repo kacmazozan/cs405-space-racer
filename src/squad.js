@@ -1,6 +1,11 @@
 import * as THREE from 'three/webgpu';
-import { SHIP, SQUAD } from './config.js';
+import { LASER, SHIP, SQUAD, SQUAD_FIRE } from './config.js';
+import { segmentHitsSphere } from './collision.js';
+import { Laser } from './laser.js';
 import { Ship } from './ship.js';
+import * as sound from './sound.js';
+
+const randomWait = () => THREE.MathUtils.randFloat(SQUAD_FIRE.waitMin, SQUAD_FIRE.waitMax);
 
 // The other X-wings at the start of a run. Nobody survives for long: some steer into an asteroid,
 // the others are shot down by TIE fighters. Then the player is the last one.
@@ -8,19 +13,23 @@ import { Ship } from './ship.js';
 export class Squad {
   constructor() {
     this.group = new THREE.Group();
+    this.laser = new Laser();           // their own bolts, which never hit anything
+    this.group.add(this.laser.group);
     this.pilots = SQUAD.map(({ position, fate }) => {
       const ship = new Ship();
       ship.aimMark.visible = false;
       this.group.add(ship.root);
-      return { ship, position, fate, alive: true, rock: null };
+      return { ship, position, fate, alive: true, rock: null, reload: 0 };
     });
     this.reset();
   }
 
   reset() {
     this.secondsAlone = 0;              // time since the last one died
+    this.laser.reset();
     for (const pilot of this.pilots) {
       pilot.alive = true;
+      pilot.reload = randomWait();      // seconds until its next shot
       pilot.rock = null;
       pilot.ship.reset();
       pilot.ship.root.position.set(...pilot.position);
@@ -37,13 +46,35 @@ export class Squad {
     for (const pilot of this.alive) pilot.ship.idle(dt);
   }
 
-  update(dt, player, asteroids) {
+  update(dt, player, asteroids, dangers) {
+    this.laser.move(dt, []);            // no targets: these bolts only fly
     if (this.alive.length === 0) this.secondsAlone += dt;
     for (const pilot of this.alive) {
       const { ship } = pilot;
       ship.wanted = pilot.fate === 'rock' ? this.steerToRock(pilot, asteroids) : { x: 0, y: 0, response: SHIP.keyResponse };
       ship.update(dt);
       ship.speed = player.speed;        // stays next to the player
+
+      pilot.reload -= dt;
+      if (pilot.reload <= 0) {
+        this.shootAndMiss(ship, player, dangers);
+        pilot.reload = randomWait();
+      }
+    }
+  }
+
+  // Aim a bit beside the nose, at random. If something is in the way, try another direction.
+  shootAndMiss(ship, player, dangers) {
+    const from = ship.root.position;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const aim = this.laser.aimPoint(ship);
+      aim.x += THREE.MathUtils.randFloatSpread(2 * SQUAD_FIRE.spread);
+      aim.y += THREE.MathUtils.randFloatSpread(2 * SQUAD_FIRE.spread);
+      const end = from.clone().addScaledVector(aim.clone().sub(from).normalize(), LASER.range);
+      if (dangers.some((d) => d.alive && segmentHitsSphere(from, end, d.position, d.radius + SQUAD_FIRE.clearance))) continue;
+      this.laser.fire(ship, aim);
+      sound.laser(from.clone().sub(player.root.position));
+      return;
     }
   }
 

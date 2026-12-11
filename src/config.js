@@ -121,3 +121,11 @@ export const SQUAD = [
   { position: [21, 8, -48], fate: 'shot' },
   { position: [-25, -5, -58], fate: 'rock' },
 ];
+
+// They also fire now and then, but always miss.
+export const SQUAD_FIRE = {
+  waitMin: 0.5,       // seconds between two shots of one ship: random between these two
+  waitMax: 1.6,
+  spread: 12,         // metres beside the aim point, 120 m ahead
+  clearance: 9,       // a shot passes every rock and TIE fighter by at least this many metres
+};

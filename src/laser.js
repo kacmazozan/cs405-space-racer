@@ -22,14 +22,20 @@ export class Laser {
     this.cooldown = 0;
   }
 
-  // Moves the bolts and returns the targets (asteroids, TIE fighters) they hit in this frame.
+  // The player's laser: fires while the key is down.
+  // Returns the targets (asteroids, TIE fighters) that were hit in this frame.
   update(dt, ship, targets) {
     this.cooldown = Math.max(0, this.cooldown - dt);
     if ((isDown('Space') || isDown('MouseLeft')) && this.cooldown === 0) {
-      this.fire(ship);
+      this.fire(ship, this.aimPoint(ship));
       this.cooldown = LASER.interval;
+      sound.laser();
     }
+    return this.move(dt, targets);
+  }
 
+  // Moves the bolts and returns the targets they hit in this frame.
+  move(dt, targets) {
     const hits = [];
     for (const bolt of this.bolts) {
       const start = bolt.mesh.position.clone();
@@ -47,12 +53,16 @@ export class Laser {
     return hits;
   }
 
-  // A bolt starts at the tip of a wing and flies towards the aim point in front of the nose.
+  // A point straight ahead of the nose.
+  aimPoint(ship) {
+    return ship.root.position.clone().addScaledVector(ship.noseDirection(), LASER.aimDistance);
+  }
+
+  // A bolt starts at the tip of a wing and flies towards the aim point.
   // Its direction is fixed at the moment of firing.
-  fire(ship) {
+  fire(ship, aimPoint) {
     const start = ship.muzzles[this.nextCannon].getWorldPosition(new THREE.Vector3());
-    const aimPoint = ship.root.position.clone().addScaledVector(ship.noseDirection(), LASER.aimDistance);
-    const direction = aimPoint.sub(start).normalize();
+    const direction = aimPoint.clone().sub(start).normalize();
     this.nextCannon = (this.nextCannon + 1) % ship.muzzles.length;
 
     const mesh = new THREE.Mesh(geometry, material);
@@ -60,7 +70,6 @@ export class Laser {
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), direction);   // turn the box along its path
     this.group.add(mesh);
     this.bolts.push({ mesh, direction, flown: 0, finished: false });
-    sound.laser();
   }
 
   // The target on the path from start to end; if there are several, the one nearest to start.

@@ -39,7 +39,7 @@ export function freeze(frozen) {
 }
 
 // offset = from the ship to the source of the sound: far away is quieter, left is in the left ear.
-export const laser = () => play('laser', { volume: 0.45, pitch: vary() });
+export const laser = (offset) => play('laser', { volume: 0.45, pitch: vary(), offset });
 export const enemyLaser = (offset) => play('tieLaser', { volume: 1, pitch: vary(), offset });
 export const explosion = (offset) => play('explosion', { volume: 1, pitch: vary(), offset });
 export const shipHit = () => play('explosion', { volume: 1.3, pitch: 0.75 });      // slower = deeper
