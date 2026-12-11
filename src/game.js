@@ -70,7 +70,9 @@ export class Game {
 
   // The piece of music that fits to this moment (see sound.js).
   get music() {
-    if (this.cutscenes.active) return null;
+    const { film, exploded } = this.cutscenes;
+    if (film === 'defeat') return 'defeat';
+    if (film === 'victory') return exploded ? 'victory' : 'emergency';     // it begins with the big bang
     return this.distanceLeft() < MUSIC.emergencyFrom ? 'emergency' : 'battle';
   }
 

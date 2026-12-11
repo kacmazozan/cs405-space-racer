@@ -8,10 +8,13 @@ const FILES = {
   tieLaser: 'sounds/tie-laser.mp3',
   tieFlyby: 'sounds/tie-flyby.mp3',
   explosion: 'sounds/explosion.mp3',
-  // music: first the intro once (if the piece has one), then the loop again and again
+  superlaser: 'sounds/superlaser.mp3',
+  // music: first the Intro once, then the Loop again and again. A piece can also have only one of them.
   battleIntro: 'music/battle-intro.ogg',
   battleLoop: 'music/battle-loop.ogg',
   emergencyLoop: 'music/emergency-loop.ogg',
+  victoryIntro: 'music/victory.mp3',
+  defeatIntro: 'music/defeat.mp3',
 };
 const VOLUME = 0.6;
 
@@ -55,7 +58,7 @@ export const enemyLaser = (offset) => play('tieLaser', { volume: 1, pitch: vary(
 export const explosion = (offset) => play('explosion', { volume: 1, pitch: vary(), offset });
 export const shipHit = () => play('explosion', { volume: 1.3, pitch: 0.75 });      // slower = deeper
 export const planetExplosion = () => play('explosion', { volume: 1.6, pitch: 0.45 });
-export const superlaser = () => play('tieLaser', { volume: 1.6, pitch: 0.3 });
+export const superlaser = () => play('superlaser', { volume: 1.3 });   // charges, then fires (CUTSCENE.chargeSound)
 export const tieFlyby = (offset) => play('tieFlyby', { volume: 1.2, offset });
 
 // A little faster or slower each time, so that the same sound does not get boring.
@@ -80,7 +83,7 @@ function play(name, { volume, pitch = 1, offset = null }) {
 
 let music = null;                       // what plays now: { piece, gain, sources }
 
-// piece: 'battle', 'emergency' or null (silence). Called in every frame: does something only when the piece changes.
+// piece: 'battle', 'emergency', 'victory', 'defeat' or null (silence). Called in every frame: does something only when the piece changes.
 export function playMusic(piece) {
   if (!context || piece === (music?.piece ?? null)) return;
   const parts = [`${piece}Intro`, `${piece}Loop`].filter((name) => FILES[name]);

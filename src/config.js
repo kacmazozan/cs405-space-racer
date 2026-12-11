@@ -131,7 +131,7 @@ export const SQUAD_FIRE = {
 };
 
 export const MUSIC = {
-  volume: { battle: 0.9, emergency: 0.7 },   // the first recording is quieter, so it gets more
+  volume: { battle: 0.9, emergency: 0.7, victory: 0.5, defeat: 0.5 },   // quieter recordings get more
   emergencyFrom: 2000, // metres left to the Death Star when the alarm begins
   fadeSeconds: 2.5,    // one piece fades into the other
 };
@@ -172,10 +172,11 @@ export const SUPERLASER = {
 
 // ---- the cutscenes at the end of a run (see cutscenes.js)
 export const CUTSCENE = {
-  seconds: 10.5,      // then the result screen appears
+  seconds: 11,      // then the result screen appears
   hideAfter: 0.25,    // seconds after the start of the explosion: the flash is now larger than the planet
-  fireAt: 4.4,        // defeat: the superlaser fires ...
-  hitAt: 5.9,         // ... and its beam arrives at Alderaan
+  fireAt: 5,          // defeat: the superlaser fires ...
+  chargeSound: 4.64,  // ... this long after the start of its sound: first it charges, then comes the shot
+  hitAt: 6.5,         // ... and its beam arrives at Alderaan
   beamWidth: 14,      // metres
 };
 

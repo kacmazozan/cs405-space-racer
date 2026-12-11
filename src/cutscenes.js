@@ -200,14 +200,15 @@ export class Cutscenes {
     this.shot(1.8, [eye, eye.clone().add(vec(0, 2, -6))], [look, look.clone()]);
 
     return [
+      [CUTSCENE.fireAt - CUTSCENE.chargeSound, () => sound.superlaser()],
       [1.8, () => {                                   // cut: in front of the big dish
         this.hideGameplay();
         this.aim();
         const { focus, axis, side } = this;
         const eyes = [760, 620].map((ahead) => focus.clone().addScaledVector(axis, ahead).addScaledVector(side, 260));
-        this.shot(3, eyes, [focus.clone(), focus.clone()]);
+        this.shot(CUTSCENE.fireAt - 1, eyes, [focus.clone(), focus.clone()]);
       }],
-      [CUTSCENE.fireAt, () => { this.beam.visible = true; sound.superlaser(); }],
+      [CUTSCENE.fireAt, () => { this.beam.visible = true; }],
       [CUTSCENE.fireAt + 0.9, () => {                 // cut: Alderaan, the beam comes from the side
         const { axis, side } = this;
         const p = this.alderaan.position;
