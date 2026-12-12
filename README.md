@@ -58,6 +58,16 @@ Then open the address Vite prints (http://localhost:5173). Three.js is pinned to
 | 3.3 | Procedural geometry and textures | `src/asteroids.js`: `makeRockGeometry`, `craterHeight`; all `draw…` functions in `src/*Textures.js` and `src/alderaan.js` (value noise) | crater shapes of the rocks; all ship, TIE, destroyer and planet pictures |
 | 3.3 | Particle effects | `src/explosions.js`: `add`, `update`; `src/bigExplosion.js` | flash and flying fragments when something is hit; the Death Star's explosion |
 
+## AI use
+
+I used AI assistance while developing the following features:
+
+- the TIE fighters that attack and try to crash into the player's ship;
+- the Death Star collecting energy (the charging superlaser) while the game goes on;
+- adding music to the game;
+- the sound effects;
+- the cutscenes in which a planet explodes when the player wins or loses (the Death Star on victory, Alderaan on defeat).
+
 ## Assets
 
 | File | Source | Author | Licence | Changes |
