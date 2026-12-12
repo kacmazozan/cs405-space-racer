@@ -123,7 +123,7 @@ show the score (G6) and are reached after the cutscenes; R starts a new run with
 \begin{figure}[H]
 \centering
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{start.jpg}\caption{Start screen with the controls.}\end{subfigure}\hfill
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{chase.jpg}\caption{Playing: HUD, asteroids, chase camera.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{chase-clean.jpg}\caption{Playing: HUD, asteroids, chase camera.}\end{subfigure}\\[4pt]
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{paused.jpg}\caption{Paused (P).}\end{subfigure}\hfill
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{laser-hit.jpg}\caption{A laser hit: the asteroid explodes, score 1.}\end{subfigure}\\[4pt]
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{win.jpg}\caption{Win screen.}\end{subfigure}\hfill
@@ -165,8 +165,9 @@ project2/
     music/            battle, emergency, victory, defeat
   src/                game code (32 JavaScript files, listed below)
   report/
-    report.tex        this report
-    img/              screenshots
+    report.tex        source of this report
+    report.pdf        this report
+    img/              screenshots used in the report
 \end{verbatim}
 
 All the numbers of the game (speeds, sizes, durations, colours) are collected in
@@ -244,11 +245,11 @@ downloaded Poly Haven rock textures (Figure~\ref{fig:rocks}).
 \paragraph{T4 --- normal maps.} The asteroids use the downloaded rock normal map. For the ship, the
 TIE fighters and the Star Destroyers a height picture is drawn first (what is raised, what is
 engraved), and \code{normalMapFromHeight} turns it into a normal map by taking the differences of
-neighbouring pixels. The panels therefore catch the light (Figure~\ref{fig:ship}).
+neighbouring pixels. The panels therefore catch the light (Figures~\ref{fig:ship} and~\ref{fig:drawn}).
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{rock-pole.jpg}\caption{Rock texture, normal and roughness map.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{rock-pole.jpg}\caption{Rock colour, normal and roughness maps; craters from the procedural shape.}\end{subfigure}\hfill
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{rock-cube.jpg}\caption{Another asteroid: different shape, size and colour.}\end{subfigure}
 \caption{Asteroids (T1, T4, G3).}
 \label{fig:rocks}
@@ -279,7 +280,7 @@ and the asteroids use roughness maps, so metal and paint shine differently.
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{deathstar.jpg}\caption{The Death Star from the route.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{deathstar.jpg}\caption{The lit side: dish, trench and plates.}\end{subfigure}\hfill
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{deathstar-night.jpg}\caption{Day/night boundary; windows glow on the night side (T6).}\end{subfigure}
 \caption{Spherical mapping (T2) and lighting (S3).}
 \label{fig:planet}
@@ -287,9 +288,18 @@ and the asteroids use roughness maps, so metal and paint shine differently.
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{seam.jpg}\caption{The seam without (left) and with (right) the fix.}\label{fig:seam}\end{subfigure}\hfill
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{destroyer.jpg}\caption{Star Destroyer: armour plates, normal, roughness and emissive maps.}\end{subfigure}
-\caption{The seam fix (T2) and the Star Destroyer textures (T1, T4, T6).}
+\includegraphics[width=0.6\textwidth]{seam.jpg}
+\caption{Close-up of the Death Star at the seam: without the fix (left) a thin blurred line of the
+smallest mip level appears; with the fix (right) it is gone (T2, T5).}
+\label{fig:seam}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{destroyer.jpg}\caption{Star Destroyer: armour plates (normal map) and lit windows (emissive map).}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{tie.jpg}\caption{TIE fighter: wing panels and cockpit, normal and roughness maps.}\end{subfigure}
+\caption{Textures drawn in code (T1, T4, T6).}
+\label{fig:drawn}
 \end{figure}
 
 \paragraph{T3 --- sky.} The sky is a large sphere with the ESO Milky Way panorama, seen from inside
@@ -316,8 +326,8 @@ wings, they move with the wings without any extra code.
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{intro-1.jpg}\caption{The ship during the intro: wings opening.}\end{subfigure}\hfill
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{reflection-on.jpg}\caption{Close-up: panels, droid, flames, reflections.}\end{subfigure}
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{intro-1.jpg}\caption{The ship during the intro, wings still closed.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{ship-rear.jpg}\caption{Wings open, four engines with their flames.}\end{subfigure}
 \caption{The ship's scene graph and materials (S1, T1, T4).}
 \label{fig:ship}
 \end{figure}
@@ -368,7 +378,7 @@ camera position (with $P_1 = P_0 + vT/3$) to the game camera (\code{startReturn}
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{godmode.jpg}\caption{Inspecting a Star Destroyer.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{godmode.jpg}\caption{The game is frozen; the free camera inspects the ship.}\end{subfigure}\hfill
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{field.jpg}\caption{The route seen from the side.}\end{subfigure}
 \caption{God mode (S4).}
 \end{figure}
@@ -407,27 +417,27 @@ environment map for the ship's metal and the cockpit glass, so they reflect the 
 \end{figure}
 
 \paragraph{Curves.} The TIE fighters fly along cubic Bézier curves too (\code{nextCurve} in
-\code{src/tieFighters.js}). Every 0.6~s a new curve starts at the fighter's position with
-$P_1 = P_0 + vT/3$ and ends at the point where the ship will be; the joints are therefore C$^1$ and
-the fighters swing smoothly around the ship. The cutscenes also move the ship and torpedoes along
+\code{src/tieFighters.js}). Every 0.6~s the fighter looks where the ship will be and chooses a new
+velocity towards that point. A new curve starts at its position, leaves with the old velocity
+($P_1 = P_0 + v_{\text{old}}T/3$) and arrives with the new one
+($P_2 = P_3 - v_{\text{new}}T/3$). Each curve leaves with the velocity the previous one arrived
+with, so the joints are C$^1$ and the fighters swing smoothly towards the ship (Figure~\ref{fig:battle}c). The cutscenes also move the ship and torpedoes along
 piecewise Bézier paths.
 
 \paragraph{Procedural geometry and textures.} The rock shape is made in code
-(\code{makeRockGeometry}, \code{craterHeight}): a subdivided sphere is pushed in and out to form
-craters and then stretched differently along each axis. All ship, TIE, Star Destroyer and Death Star
+(\code{makeRockGeometry}, \code{craterHeight}): a subdivided cube is blown up to a sphere (so
+each face keeps its own texture coordinates and the texture is not squeezed at poles), its surface
+is pushed in and out by a sum of sine waves, and nine craters (a bowl with a raised rim) are cut
+into it. Every instance then gets its own non-uniform scale, so the same shape looks different. All ship, TIE, Star Destroyer and Death Star
 textures are drawn procedurally on canvases with seeded random numbers, and the planet Alderaan uses
 value noise for continents and clouds.
 
 \paragraph{Particle effects.} A destroyed object creates a flash and a set of fragments that fly
-apart, spin and shrink (\code{src/explosions.js}); the flash's opacity depends on the angle between
-its normal and the view direction, so it looks like a ball of light rather than a flat disc.
+apart, spin and shrink (\code{src/explosions.js}). The large explosion of the cutscenes
+(\code{src/bigExplosion.js}) throws hundreds of instanced pieces; its flash gets its opacity from a
+TSL expression of the angle between the surface normal and the view direction, so it looks like a
+ball of light rather than a flat disc.
 
-\begin{figure}[H]
-\centering
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{tie.jpg}\caption{A TIE fighter (procedural textures).}\end{subfigure}\hfill
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{tie-attack.jpg}\caption{TIE fighters attacking along Bézier curves.}\end{subfigure}
-\caption{Curves and procedural textures.}
-\end{figure}
 
 %=====================================================================
 \section{Additional features}
@@ -453,12 +463,21 @@ Beyond the requirements, several features were added to make the game feel like 
 \begin{figure}[H]
 \centering
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{squad.jpg}\caption{The squad at the start.}\end{subfigure}\hfill
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{battle.jpg}\caption{The background battle.}\end{subfigure}\\[4pt]
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{superlaser.jpg}\caption{The superlaser charging.}\end{subfigure}\hfill
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{victory.jpg}\caption{Victory: the Death Star explodes.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{battle.jpg}\caption{The background battle: a Star Destroyer fires.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{tie-attack.jpg}\caption{A TIE fighter attacks along its Bézier path.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{superlaser.jpg}\caption{The superlaser charging (87\,\% in the HUD).}\end{subfigure}
+\caption{Additional features during the run.}
+\label{fig:battle}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{victory.jpg}\caption{Victory: the Death Star explodes, the X-wing escapes.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{victory-ring.jpg}\caption{Victory: debris and the shock ring (instanced pieces).}\end{subfigure}\\[4pt]
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{defeat-fire.jpg}\caption{Defeat: the superlaser fires.}\end{subfigure}\hfill
-\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{defeat-alderaan.jpg}\caption{Defeat: the beam hits Alderaan.}\end{subfigure}
-\caption{Additional features.}
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{defeat-alderaan.jpg}\caption{Defeat: the beam reaches Alderaan.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{defeat-explosion.jpg}\caption{Defeat: Alderaan explodes.}\end{subfigure}
+\caption{The two cutscenes at the end of a run.}
 \end{figure}
 
 %=====================================================================
@@ -486,10 +505,10 @@ glass did not match the sky behind the ship. The $u$ of a sphere geometry starts
 than the $u$ of an equirectangular environment map, so the reflection was turned by half a turn. I
 added this half turn to the environment map's rotation in \code{reflectSky}.
 
-\paragraph{Explosions that looked flat.} The flash of an explosion was a sphere with additive
-blending, but because every pixel had the same brightness it looked like a flat disc. I made the
+\paragraph{Explosions that looked flat.} The flash of the Death Star's explosion in the victory
+cutscene was a sphere with additive blending, but because every pixel had the same brightness it looked like a flat disc. I made the
 opacity depend on how directly the surface faces the camera,
-$\left(n \cdot v\right)^{2.5}$, so the centre is bright and the edge fades out.
+$\left(n \cdot v\right)^{2.5}$, in TSL (\code{opacityNode}), so the centre is bright and the edge fades out.
 
 \paragraph{The squad and fair attacks.} In early tests the two X-wings of the squad that are hunted
 by TIE fighters were shot down at exactly the same moment, which looked artificial. The second TIE
