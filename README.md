@@ -66,7 +66,12 @@ I used AI assistance while developing the following features:
 - the Death Star collecting energy (the charging superlaser) while the game goes on;
 - adding music to the game;
 - the sound effects;
-- the cutscenes in which a planet explodes when the player wins or loses (the Death Star on victory, Alderaan on defeat).
+- the cutscenes in which a planet explodes when the player wins or loses (the Death Star on victory, Alderaan on defeat);
+- the X-wing squad flying next to the player and the space battle in the background;
+- the Star Destroyers;
+- the warning messages shown during the game (for example "The squad is gone. You are the last X-wing." and "The superlaser is almost ready. Hurry!").
+
+I also used AI for help with debugging and for correcting the English of the report.
 
 ## Assets
 
