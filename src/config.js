@@ -131,7 +131,7 @@ export const SQUAD_FIRE = {
 };
 
 export const MUSIC = {
-  volume: { battle: 0.9, emergency: 0.7, victory: 0.5, defeat: 0.5 },   // quieter recordings get more
+  volume: { battle: 0.9, emergency: 0.9, victory: 0.8, defeat: 0.8 },   // quieter recordings get more
   emergencyFrom: 2000, // metres left to the Death Star when the alarm begins
   fadeSeconds: 2.5,    // one piece fades into the other
 };
