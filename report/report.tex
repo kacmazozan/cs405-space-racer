@@ -1,0 +1,562 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{img/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{\textbf{Space Racer}\\[4pt]
+\large CS405 Introduction to Computer Graphics, Fall 2026 --- Project 2 Report}
+\author{Ozan Kaçmaz \\ Student number: 32123}
+\date{12 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+GitHub repository: \url{https://github.com/kacmazozan/cs405-space-racer} (private)
+\end{center}
+
+\begin{abstract}
+Space Racer is a 3D space-racing game written with Three.js r187, the WebGPU renderer and the
+Three.js Shading Language (TSL). The player flies an X-wing through an asteroid field towards a
+Death Star that is charging its superlaser. Asteroids can be destroyed with a laser for points or
+dodged; every asteroid that hits the ship costs one of three lives. The game is the frame for the
+graphics topics of the course: a scene graph for the ship, cameras that move only along cubic
+Bézier curves that the game evaluates itself, texture mapping on every surface (UV and spherical
+mapping, colour spaces, normal maps, mipmaps, emissive and roughness maps), physically based
+lighting with a day/night boundary, and a free God-mode camera. On top of that the game uses
+instancing, multi-pass bloom, environment mapping, Bézier paths for enemies, procedural geometry
+and textures and particle-like explosions. This report introduces the game and its code, shows
+every technique with a screenshot, and describes the problems met during development and how they
+were solved.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+
+The task of Project~2 is a game in which a spaceship flies from a start point to a target planet,
+shoots or dodges asteroids on the way, and must arrive before it loses its three lives. Most of the
+grade is for the graphics, so the game was planned around the techniques of Weeks~1--9.
+
+I gave the game a Star Wars theme. The ship is an X-wing with an astromech droid behind the
+cockpit, the target planet is a Death Star, Star Destroyers float beside the route, and the story
+is told in one sentence on the start screen: \emph{the Death Star is charging its superlaser ---
+reach it and stop it}. All models and most textures are built in code when the game starts; only
+the sky, the rock textures, the sounds and the music are downloaded files with open licences
+(Section~\ref{sec:assets}).
+
+\subsection{How the game works}
+\begin{itemize}
+  \item The ship always flies towards the planet. The player steers it with the mouse or the arrow
+        keys and changes the speed between 28 and 80~m/s with W and S; it can never stop.
+  \item 140 asteroids lie along the 5000~m route. A laser hit destroys an asteroid with an
+        explosion and adds one point. An asteroid that hits the ship costs a life, then the ship
+        blinks and cannot be hit for 2~s.
+  \item TIE fighters attack the player: they fly along Bézier curves, shoot and try to ram the ship.
+        They cost a life too, but shooting them does not change the score (it is counted
+        separately), so the score stays the number of destroyed asteroids.
+  \item While the player flies, the Death Star charges its superlaser; the charge is shown in the HUD.
+  \item Reaching the Death Star (1.5 times its radius) wins the run: a short cutscene shows the
+        Death Star exploding. Losing all lives ends the run with another cutscene in which the
+        superlaser destroys the planet Alderaan.
+  \item A run takes between 63~s (full speed) and 179~s (minimum speed).
+\end{itemize}
+
+\subsection{Running the game and controls}
+The game needs a current Chrome or Edge with WebGPU and Node.js. Three.js is pinned to 0.187.0 in
+\code{package.json}.
+
+\begin{center}
+\code{npm install \&\& npm run dev}
+\end{center}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Key} & \textbf{Action}\\
+\midrule
+Enter & start; skip the intro fly-in or a cutscene\\
+Mouse / arrow keys & steer left/right and up/down\\
+W / S & faster / slower\\
+Left click / Space & fire the laser\\
+C & switch between chase and cockpit camera\\
+P & pause\\
+G & God mode (free camera); G again flies back and continues\\
+God mode: drag, W A S D, Q / E, Shift & look, move, down / up, faster\\
+M & sound on / off\\
+R & restart without reloading the page\\
+\bottomrule
+\end{tabular}
+\caption{Controls (they are also shown on the start screen).}
+\end{table}
+
+%=====================================================================
+\section{Gameplay (G1--G8)}
+
+Figure~\ref{fig:screens} shows the game states. The start screen explains the goal and lists the
+controls (G1, G8). During play the HUD in the top-left corner always shows the lives, the score,
+the TIE fighters shot down, the distance to the Death Star, the superlaser's charge and the speed
+(G7). Pause (P) stops the game clock and shows the controls again. The win and game-over screens
+show the score (G6) and are reached after the cutscenes; R starts a new run without reloading.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{start.jpg}\caption{Start screen with the controls.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{chase.jpg}\caption{Playing: HUD, asteroids, chase camera.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{paused.jpg}\caption{Paused (P).}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{laser-hit.jpg}\caption{A laser hit: the asteroid explodes, score 1.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{win.jpg}\caption{Win screen.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{gameover.jpg}\caption{Game-over screen.}\end{subfigure}
+\caption{Game states and HUD.}
+\label{fig:screens}
+\end{figure}
+
+\paragraph{Movement and time.} Everything moves by \emph{speed} $\times$ \code{dt}, where \code{dt}
+is the time since the last frame, so the game behaves the same at 60 and 144~Hz. Pause and God mode
+give the game \code{dt = 0} (\code{Game.update} in \code{src/game.js}); the render loop keeps
+running.
+
+\paragraph{Collisions.} The tests are written by hand in \code{src/collision.js}. The ship and an
+asteroid collide when $|c_1 - c_2| < r_1 + r_2$ (\code{spheresTouch}). A laser bolt can move
+several metres in one frame, so the bolt is not tested at its new position only: the segment it
+travelled in this frame is tested against each asteroid's sphere (\code{segmentHitsSphere}). The
+point of the segment nearest to the centre is
+\[
+  p(t) = s + t\,d,\qquad d = e - s,\qquad t = \operatorname{clamp}\!\left(\frac{(c - s)\cdot d}{d\cdot d},\,0,\,1\right),
+\]
+and the bolt hits when $|p(t) - c| < r$. If several asteroids lie on the segment, the one nearest
+to the start is hit (\code{Laser.findTarget}).
+
+%=====================================================================
+\section{Project structure}
+
+The project is a Vite project. All game code is in \code{src/}, the downloaded files are in
+\code{public/} (Vite serves this folder as it is), and this report is in \code{report/}.
+
+\begin{verbatim}
+project2/
+  index.html          page, HUD and screen elements, CSS
+  package.json        three 0.187.0, vite
+  README.md           run command, controls, technique table, assets
+  public/
+    textures/         milkyway.jpg (sky), rock_color/normal/roughness.jpg
+    sounds/           laser, tie-laser, tie-flyby, explosion, superlaser (.mp3)
+    music/            battle, emergency, victory, defeat
+  src/                game code (32 JavaScript files, listed below)
+  report/
+    report.tex        this report
+    img/              screenshots
+\end{verbatim}
+
+All the numbers of the game (speeds, sizes, durations, colours) are collected in
+\code{src/config.js}, so that the code itself contains as few magic numbers as possible. The units
+are metres and seconds. \code{src/main.js} builds the scene and runs the frame loop; every other
+file is one part of the game. Table~\ref{tab:files} lists them.
+
+{\small
+\begin{longtable}{p{3.6cm}p{11.4cm}}
+\caption{Source files in \code{src/}.}\label{tab:files}\\
+\toprule
+\textbf{File} & \textbf{What it does}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{File} & \textbf{What it does}\\
+\midrule
+\endhead
+\multicolumn{2}{l}{\emph{Core}}\\
+\code{main.js} & Creates renderer, camera (near 0.2, far 12000), star light and all objects; key bindings; the frame loop (update game, camera, sound, HUD; render).\\
+\code{config.js} & All numbers of the game in one place.\\
+\code{game.js} & Game states (start, intro, playing, paused, god, cutscenes, win, game over), lives, score, collision checks, which music plays.\\
+\code{input.js} & Keyboard and mouse state, key presses, mouse drag.\\
+\code{steering.js} & Turns mouse position or arrow keys into the wanted direction of the ship.\\
+\code{collision.js} & Sphere--sphere and segment--sphere tests.\\
+\code{ui.js} & HUD numbers, messages and the start, pause, win and game-over screens.\\
+\code{sound.js} & Web Audio: sound effects, music with intro and loop, cross-fades, mute.\\
+\multicolumn{2}{l}{\emph{Cameras and curves}}\\
+\code{bezier.js} & Cubic Bézier point (de Casteljau) and derivative, \code{BezierMove}, C$^1$ joints, $P_1 = P_0 + vT/3$.\\
+\code{cameraRig.js} & Intro fly-in, chase camera, chase/cockpit transition, all along Bézier curves.\\
+\code{godMode.js} & Free camera and the Bézier flight back to the game camera.\\
+\code{cutscenes.js} & The two short films at the end of a run (victory and defeat).\\
+\multicolumn{2}{l}{\emph{Objects}}\\
+\code{ship.js} & The X-wing as a scene graph, its movement and animations (wings, flames, droid).\\
+\code{asteroids.js} & The asteroid field as one \code{InstancedMesh}; procedural rock shape.\\
+\code{laser.js} & Player laser: firing rate, bolts, hit test.\\
+\code{explosions.js} & Flash and fragments when something is destroyed.\\
+\code{planet.js} & The Death Star: spherical mapping and seam fix in TSL.\\
+\code{sky.js} & The sky sphere that follows the camera.\\
+\code{destroyers.js} & Star Destroyer models beside the route.\\
+\code{tieFighters.js} & TIE fighters that chase the ship along Bézier curves.\\
+\code{enemyFire.js} & The TIE fighters' bolts.\\
+\code{squad.js} & Other X-wings at the start that are lost in the first seconds.\\
+\code{battle.js} & A decorative battle around the Star Destroyers (instanced bolts and flashes).\\
+\code{superlaser.js} & The Death Star's charging superlaser (beams, core, sparks).\\
+\code{bigExplosion.js} & The large explosion of the cutscenes.\\
+\code{alderaan.js} & The planet destroyed in the defeat cutscene.\\
+\code{effects.js} & Environment map for the ship, bloom pipeline, HDR colours.\\
+\multicolumn{2}{l}{\emph{Textures drawn in code}}\\
+\code{textures.js} & Canvas helpers, colour vs.\ data textures, mipmap set-up, normal map from height.\\
+\code{shipTextures.js} & Ship and droid materials (colour, normal, roughness, emissive).\\
+\code{planetTextures.js} & Death Star colour map and window light map.\\
+\code{destroyerTextures.js} & Star Destroyer armour plates and windows.\\
+\code{tieTextures.js} & TIE fighter panels and cockpit ball.\\
+\bottomrule
+\end{longtable}
+}
+
+%=====================================================================
+\section{Graphics techniques}
+
+The README contains the full technique table (technique, file and function, where it is visible).
+This section explains each technique and shows how it looks in the game.
+
+\subsection{Texture mapping (T1--T6)}
+
+\paragraph{T1 --- UV textures in the right colour space.} Colour pictures are stored in sRGB, but
+lighting must be computed on linear values. Therefore every colour map is marked
+\code{SRGBColorSpace} and is converted to linear by the GPU, while data maps (normal, roughness)
+are marked \code{NoColorSpace} and used as they are (\code{colorTexture}, \code{dataTexture} and
+\code{loadTexture} in \code{src/textures.js}). The ship's textures are drawn on canvases in
+\code{src/shipTextures.js}: panels, red stripes, burn marks and wear. The asteroids use the
+downloaded Poly Haven rock textures (Figure~\ref{fig:rocks}).
+
+\paragraph{T4 --- normal maps.} The asteroids use the downloaded rock normal map. For the ship, the
+TIE fighters and the Star Destroyers a height picture is drawn first (what is raised, what is
+engraved), and \code{normalMapFromHeight} turns it into a normal map by taking the differences of
+neighbouring pixels. The panels therefore catch the light (Figure~\ref{fig:ship}).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{rock-pole.jpg}\caption{Rock texture, normal and roughness map.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{rock-cube.jpg}\caption{Another asteroid: different shape, size and colour.}\end{subfigure}
+\caption{Asteroids (T1, T4, G3).}
+\label{fig:rocks}
+\end{figure}
+
+\paragraph{T2 --- spherical mapping in TSL.} The Death Star does not use the built-in UVs of the
+sphere. In \code{src/planet.js} a TSL function computes the texture coordinate from the
+object-space position $d$ for every pixel:
+\[
+  u = 0.5 - \frac{\operatorname{atan2}(d_z, d_x)}{2\pi},\qquad
+  v = \frac{\arcsin(d_y)}{\pi} + 0.5 .
+\]
+Because the position is in object space, the texture turns with the planet. At the seam $u$ jumps
+from 1 to 0 between two neighbouring pixels. The GPU then thinks the texture is extremely small
+there, picks the smallest mip level and draws a thin blurred line (Figure~\ref{fig:seam}, left).
+\code{sampleWithoutSeam} fixes this: a second coordinate $u_2 = \operatorname{fract}(u + 0.5)$ has its
+jump on the other side of the sphere, and for every pixel the derivative that changes less is
+passed to \code{texture(...).grad()}.
+
+\paragraph{S3 --- day/night.} The star is a \code{DirectionalLight} and all lit objects use the
+physically based \code{MeshStandardNodeMaterial}. The Death Star therefore shows a clear boundary
+between the lit side and the night side (Figure~\ref{fig:planet}).
+
+\paragraph{T6 --- textures for more than colour.} The Death Star has a second texture with its
+windows; it is used as \code{emissiveNode}, so the windows shine on the night side. The Star
+Destroyers use an emissive map for their windows and a roughness map; the ship, the TIE fighters
+and the asteroids use roughness maps, so metal and paint shine differently.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{deathstar.jpg}\caption{The Death Star from the route.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{deathstar-night.jpg}\caption{Day/night boundary; windows glow on the night side (T6).}\end{subfigure}
+\caption{Spherical mapping (T2) and lighting (S3).}
+\label{fig:planet}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{seam.jpg}\caption{The seam without (left) and with (right) the fix.}\label{fig:seam}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{destroyer.jpg}\caption{Star Destroyer: armour plates, normal, roughness and emissive maps.}\end{subfigure}
+\caption{The seam fix (T2) and the Star Destroyer textures (T1, T4, T6).}
+\end{figure}
+
+\paragraph{T3 --- sky.} The sky is a large sphere with the ESO Milky Way panorama, seen from inside
+(\code{src/sky.js}). It does not write depth and is drawn first, and it is moved to the camera
+every frame (\code{followCamera}), so the stars look infinitely far away and the sphere never
+hides an object.
+
+\paragraph{T5 --- mipmaps.} Every texture gets mipmaps and trilinear filtering
+(\code{LinearMipmapLinearFilter}) plus anisotropic filtering in \code{setUp}
+(\code{src/textures.js}). The GPU chooses the mip level from the screen-space derivatives of the
+texture coordinate: when one screen pixel covers many texels (a far asteroid), a smaller copy of the
+texture is used, so far objects do not flicker. The seam problem above is a direct consequence of
+this rule.
+
+\subsection{Scene graph and lighting (S1, S3)}
+
+The ship is a scene graph four levels deep: \code{root} $\rightarrow$ \code{hull} $\rightarrow$
+\code{wing} $\rightarrow$ \code{engine} $\rightarrow$ \code{flame} (\code{src/ship.js}). The root
+carries the position; the hull turns towards the flight direction and banks into turns; each of the
+four wings rotates around the hull's axis to open into the X shape at the start; every engine
+carries its own flame, which flickers and grows with the speed; the droid's head turns from side to
+side (\code{Ship.animate}). Because the flames are children of the engines, which are children of the
+wings, they move with the wings without any extra code.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{intro-1.jpg}\caption{The ship during the intro: wings opening.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{reflection-on.jpg}\caption{Close-up: panels, droid, flames, reflections.}\end{subfigure}
+\caption{The ship's scene graph and materials (S1, T1, T4).}
+\label{fig:ship}
+\end{figure}
+
+\subsection{Bézier cameras (S2)}
+
+All camera motion uses cubic Bézier curves evaluated by the game (\code{src/bezier.js}).
+\code{bezierPoint} uses de Casteljau's algorithm (repeated linear interpolation), and
+\code{bezierDerivative} gives the velocity
+\[
+  B'(t) = 3\left[(1-t)^2(P_1 - P_0) + 2(1-t)t\,(P_2 - P_1) + t^2(P_3 - P_2)\right].
+\]
+\code{BezierMove.advance} advances $t$ by \code{dt / duration}, not by a fixed step, and moves on to
+the next segment of a piecewise curve. \code{piecewise} builds segments that share the same tangent
+at each joint, so the curve is C$^1$. When a curve is rebuilt while the camera is moving,
+\code{startHandle} sets $P_1 = P_0 + v\,T/3$: the start velocity of a cubic Bézier is
+$3(P_1 - P_0)/T$, and setting it equal to the current velocity $v$ removes any jerk.
+
+\begin{itemize}
+  \item \textbf{Intro fly-in} (\code{CameraRig.startIntro}): a piecewise C$^1$ curve around the ship
+        that ends behind it (Figure~\ref{fig:cameras}a--b).
+  \item \textbf{Chase camera} (\code{Follower.follow}): the eye and the look-at point each follow a
+        goal behind the ship. When the goal moves, a new curve is built from the current position
+        with $P_1 = P_0 + vT/3$ and $P_2 = P_3 = $ goal, so the camera trails the ship smoothly.
+  \item \textbf{Cockpit view} (C, \code{switchView}): the transition flies along two Bézier segments
+        over the droid (otherwise the camera would pass through it). All points are in the ship's
+        local frame, so the end point moves with the ship (\code{moveEndPoints}).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{intro-2.jpg}\caption{Intro fly-in, ending behind the ship.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{chase.jpg}\caption{Chase camera.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{switch.jpg}\caption{Transition to the cockpit, over the droid.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{cockpit.jpg}\caption{Cockpit view.}\end{subfigure}
+\caption{Cameras driven by Bézier curves (S2).}
+\label{fig:cameras}
+\end{figure}
+
+\subsection{God mode (S4)}
+
+G stops the game clock and detaches a free camera (\code{src/godMode.js}): dragging the mouse turns
+it, W A S D move, Q / E move down and up, Shift makes it faster. These controls are written by hand
+(no camera add-on). The game gets \code{dt = 0}, so asteroids, bolts, timers and the score freeze,
+but the scene keeps rendering. Pressing G again builds a piecewise Bézier curve from the current
+camera position (with $P_1 = P_0 + vT/3$) to the game camera (\code{startReturn},
+\code{flyBack}); when it arrives, the game continues.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{godmode.jpg}\caption{Inspecting a Star Destroyer.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{field.jpg}\caption{The route seen from the side.}\end{subfigure}
+\caption{God mode (S4).}
+\end{figure}
+
+\subsection{Further techniques (3.3)}
+
+\paragraph{Instancing.} All 140 asteroids are one \code{InstancedMesh} (\code{AsteroidField} in
+\code{src/asteroids.js}): the GPU receives one rock shape and a matrix and a colour per instance, so
+the whole field is one draw call. Each asteroid has its own non-uniform scale, tumbling axis and
+speed, drift and colour, so no two look the same. The background battle and the big explosion use
+the same idea.
+
+\paragraph{Multi-pass postprocessing (bloom).} \code{makePipeline} in \code{src/effects.js} first
+renders the scene into a texture, then the bloom node keeps only pixels brighter than 1, blurs them
+in several passes and adds the result to the picture. Lasers, flames and explosions use HDR colours
+above 1 (\code{glowing}), so only they glow (Figure~\ref{fig:bloom}).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{bloom-off.jpg}\caption{Without bloom.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{bloom-on.jpg}\caption{With bloom.}\end{subfigure}
+\caption{Bloom on the flames, the lasers and an explosion.}
+\label{fig:bloom}
+\end{figure}
+
+\paragraph{Environment mapping.} \code{reflectSky} uses the sky panorama as an equirectangular
+environment map for the ship's metal and the cockpit glass, so they reflect the Milky Way
+(Figure~\ref{fig:env}).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{reflection-off.jpg}\caption{Without the environment map.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{reflection-on.jpg}\caption{With the environment map.}\end{subfigure}
+\caption{The canopy and hull reflect the sky.}
+\label{fig:env}
+\end{figure}
+
+\paragraph{Curves.} The TIE fighters fly along cubic Bézier curves too (\code{nextCurve} in
+\code{src/tieFighters.js}). Every 0.6~s a new curve starts at the fighter's position with
+$P_1 = P_0 + vT/3$ and ends at the point where the ship will be; the joints are therefore C$^1$ and
+the fighters swing smoothly around the ship. The cutscenes also move the ship and torpedoes along
+piecewise Bézier paths.
+
+\paragraph{Procedural geometry and textures.} The rock shape is made in code
+(\code{makeRockGeometry}, \code{craterHeight}): a subdivided sphere is pushed in and out to form
+craters and then stretched differently along each axis. All ship, TIE, Star Destroyer and Death Star
+textures are drawn procedurally on canvases with seeded random numbers, and the planet Alderaan uses
+value noise for continents and clouds.
+
+\paragraph{Particle effects.} A destroyed object creates a flash and a set of fragments that fly
+apart, spin and shrink (\code{src/explosions.js}); the flash's opacity depends on the angle between
+its normal and the view direction, so it looks like a ball of light rather than a flat disc.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{tie.jpg}\caption{A TIE fighter (procedural textures).}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{tie-attack.jpg}\caption{TIE fighters attacking along Bézier curves.}\end{subfigure}
+\caption{Curves and procedural textures.}
+\end{figure}
+
+%=====================================================================
+\section{Additional features}
+
+Beyond the requirements, several features were added to make the game feel like a battle:
+
+\begin{itemize}
+  \item \textbf{TIE fighters} chase the player, shoot green bolts that lead the target and try to
+        ram the ship; a recorded howl starts two seconds before one passes.
+  \item \textbf{The squad}: at the start, four other X-wings fly with the player. In the first
+        seconds they crash into asteroids or are shot down, until the player is the last X-wing.
+  \item \textbf{A background battle} around the Star Destroyers: X-wings and TIE fighters duel and
+        the destroyers fire. It is decoration and never touches the player's corridor.
+  \item \textbf{The charging superlaser}: green beams on the Death Star's dish grow stronger as the
+        player approaches, and the HUD shows the charge.
+  \item \textbf{Cutscenes}: winning shows torpedoes hitting the Death Star and its explosion;
+        losing shows the superlaser firing and Alderaan exploding.
+  \item \textbf{Sound}: sound effects for the lasers, explosions, TIE fly-bys and the superlaser,
+        and music that changes from battle music to an alarm theme near the Death Star, with
+        separate victory and defeat music.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{squad.jpg}\caption{The squad at the start.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{battle.jpg}\caption{The background battle.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{superlaser.jpg}\caption{The superlaser charging.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{victory.jpg}\caption{Victory: the Death Star explodes.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{defeat-fire.jpg}\caption{Defeat: the superlaser fires.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{defeat-alderaan.jpg}\caption{Defeat: the beam hits Alderaan.}\end{subfigure}
+\caption{Additional features.}
+\end{figure}
+
+%=====================================================================
+\section{Difficulties and how I dealt with them}
+
+\paragraph{A line on the planet.} The first version of the spherical mapping showed a thin, blurry
+vertical line on the Death Star. The texture coordinate itself was correct; the problem was the mip
+level. Where $u$ jumps from 1 to 0, the difference between two neighbouring pixels is almost 1, so
+the GPU believed the whole texture fitted into one pixel and sampled the smallest mip level. The solution was to compute a second coordinate whose jump
+is on the opposite side of the sphere and to give the GPU the smaller of the two derivatives with
+\code{.grad()} (Figure~\ref{fig:seam}).
+
+\paragraph{Stretched and flickering textures on the Star Destroyers.} The first armour texture was
+stretched along the long hull. I scaled the UVs to the size of
+each face and set the textures to \code{RepeatWrapping}, so one plate has the same size everywhere.
+The engine lights first sat exactly on the back wall and flickered (z-fighting); moving them slightly out of the wall solved it.
+
+\paragraph{The intro on the dark side.} The first intro curve flew around the ship on the side away
+from the star, so the ship was a black silhouette for most of the fly-in. I moved the control points
+of the piecewise curve to the lit side while keeping equal tangents at the joints, so the curve stayed
+C$^1$.
+
+\paragraph{The sky in the reflections.} With the environment map on, the Milky Way in the cockpit
+glass did not match the sky behind the ship. The $u$ of a sphere geometry starts on the other side
+than the $u$ of an equirectangular environment map, so the reflection was turned by half a turn. I
+added this half turn to the environment map's rotation in \code{reflectSky}.
+
+\paragraph{Explosions that looked flat.} The flash of an explosion was a sphere with additive
+blending, but because every pixel had the same brightness it looked like a flat disc. I made the
+opacity depend on how directly the surface faces the camera,
+$\left(n \cdot v\right)^{2.5}$, so the centre is bright and the edge fades out.
+
+\paragraph{The squad and fair attacks.} In early tests the two X-wings of the squad that are hunted
+by TIE fighters were shot down at exactly the same moment, which looked artificial. The second TIE
+now holds its fire for a few seconds. To keep the attacks on the player fair, a TIE fighter stops
+steering in the last 1.4~s before a crash, so that a good dodge works. The squad's
+shots were also passing through moving asteroids; I added a minimum clearance to their aim.
+
+\paragraph{Mouse steering and readability.} Mouse steering first felt sluggish, because the ship
+followed the mouse with too much smoothing; I increased the response. The bright core of the
+superlaser later made the white HUD text unreadable, which a text shadow fixed. During the
+cutscenes the HUD showed values from the frozen game, so it is now hidden there.
+
+\paragraph{Testing in a background tab.} Some automatic tests were run in a browser tab that was not
+in front. The browser then throttles the page to a few frames per second, and timing tests failed
+for no reason in the game. I stepped \code{Game.update} manually with a fixed \code{dt} in those
+tests, which also confirmed that the game depends only on \code{dt}, not on the frame rate.
+
+%=====================================================================
+\section{AI use}
+
+I used AI assistance while developing the following features:
+\begin{itemize}
+  \item the TIE fighters that attack and try to crash into the player's ship;
+  \item the Death Star collecting energy (the charging superlaser) while the game goes on;
+  \item adding music to the game;
+  \item the sound effects;
+  \item the cutscenes in which a planet explodes when the player wins or loses (the Death Star
+        on victory, Alderaan on defeat).
+\end{itemize}
+
+%=====================================================================
+\section{Assets and reused code}
+\label{sec:assets}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{lLl}
+\toprule
+\textbf{File} & \textbf{Source and author} & \textbf{Licence}\\
+\midrule
+\code{textures/milkyway.jpg} & ESO/S. Brunier, Milky Way panorama (eso0932a) & CC BY 4.0\\
+\code{textures/rock\_*.jpg} & Poly Haven, ``Rock Boulder Dry'' (D. Savva, R. Cilliers) & CC0\\
+\code{sounds/tie-flyby.mp3} & Freesound 527845 (D.jones) and 462862 (Breviceps), mixed & CC0\\
+\code{sounds/laser.mp3}, \code{tie-laser.mp3} & Freesound 703452 (Sheyvan) & CC0\\
+\code{sounds/explosion.mp3} & Freesound 654171 (lowpolygon) & CC0\\
+\code{sounds/superlaser.mp3} & Freesound 440147 (dpren), ``SciFi Gun -- Mega Charge Cannon'' & CC0\\
+\code{music/battle-*.ogg}, \code{emergency-loop.ogg} & OpenGameArt, ``Outer Space Music Pack'' (Leonardo Paz) & CC BY 4.0\\
+\code{music/victory.mp3} & ``Dark Star'', Kevin MacLeod (incompetech.com) & CC BY 4.0\\
+\code{music/defeat.mp3} & ``Evil March'', Kevin MacLeod (incompetech.com) & CC BY 4.0\\
+\bottomrule
+\end{tabularx}
+\caption{Downloaded assets. All models and all other textures are built in code for this project.}
+\end{table}
+
+\paragraph{Reused code.} The cubic Bézier functions and the C$^1$ joints come from my Project~1
+(\code{src/math/curves.js}) and are now in \code{src/bezier.js}. The spherical mapping and its seam
+handling (\code{sphUV}, \code{wrapped}), the seeded random numbers, and the environment map and bloom
+set-up are adapted from the CS405 Week~9 code.
+
+%=====================================================================
+\section{Conclusion}
+
+Space Racer meets all gameplay requirements (G1--G8), uses all required texture, camera and
+lighting techniques (T1--T6, S1--S4), and adds instancing, bloom, environment mapping, Bézier paths
+for enemies, procedural geometry and textures and particle-like explosions. The most instructive
+parts were the problems that only appeared on screen: the seam that came from mip-level selection,
+the camera curves that had to keep their velocity when rebuilt, and the collision test that had to
+look at a whole segment instead of a point. Each of them made the theory of the course concrete.
+
+\end{document}
