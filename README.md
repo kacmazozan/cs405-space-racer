@@ -2,7 +2,7 @@
 
 CS405 Project 2, Fall 2026. A Star Wars style space racer: fly an X-wing through an asteroid field to the Death Star before it finishes charging its superlaser.
 
-GitHub: GITHUB_LINK
+GitHub: https://github.com/kacmazozan/cs405-space-racer (private)
 
 ## Run
 
